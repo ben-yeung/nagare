@@ -13,7 +13,7 @@
   const fbm = (x, y, s = 0) => noise(x, y, s) * .55 + noise(x * 2.1, y * 2.1, s + 1) * .3 + noise(x * 4.3, y * 4.3, s + 2) * .15;
 
   class Pic {
-    constructor(seed = 1, px) { this.px = px || new Uint8Array(W * H); this.r = rng(seed); this.trails = []; }
+    constructor(seed = 1, px) { this.px = px || new Uint8Array(W * H); this.r = rng(seed); this.trails = []; this.signs = []; }
     set(x, y, i) { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H) this.px[y * W + x] = i; }
     at(x, y) { x = cl(Math.floor(x), 0, W - 1); y = cl(Math.floor(y), 0, H - 1); return this.px[y * W + x]; }
     /* t from 0 dark to 1 light, ordered-dithered between neighbouring slots */
@@ -183,6 +183,7 @@
        Lamps turn into cycling glints and falls into cycling river slots. */
     wet(x, y, d, span, i, keep, s) {
       if (i === 255 || i >= 192 && i < 200 || noise(x / 13, y / 1.3, s + 3) > keep - d / span * .35) return;
+      if (this.signs.some(g => i >= g.lo && i < g.lo + 8)) return this.set(x, y, i); /* a sign's reflection blinks with the sign */
       if (i >= 200 && i < 208) return this.cyc(x, y, 'glint', y * .7 + x * .1);
       if (i >= 144 && i < 160) return this.cyc(x, y, 'river', i + y * .6);
       if (i >= STATIC_END) return;
@@ -190,11 +191,22 @@
       this.set(x, y, i);
     }
     wob(x, y, d, s) { return Math.round((noise(x / 30, y / 1.6, s) - .5) * (1.5 + d * .14)); }
-    /* Reflect the painted background. yw is a waterline, or a function of x. */
-    reflect(yw, y1, inside, keep = .66, s = 4) {
+    /* Reflect the painted background. yw is a waterline, or a function of x.
+       skip leaves out flat ground between the water and what stands behind it. */
+    reflect(yw, y1, inside, keep = .66, s = 4, skip = () => 0) {
       const src = this.px.slice(), f = typeof yw === 'function' ? yw : () => yw;
       for (let x = 0; x < W; x++) { const w = Math.ceil(f(x)); for (let y = w; y < y1; y++) { if (!inside(x, y)) continue;
-        const d = y - w, X = cl(x + this.wob(x, y, d, s), 0, W - 1), Y = Math.ceil(f(X)) - 1 - d; if (Y >= 0) this.wet(x, y, d, y1 - w, src[Y * W + X], keep, s); } }
+        const d = y - w, X = cl(x + this.wob(x, y, d, s), 0, W - 1), Y = Math.ceil(f(X)) - 1 - d - Math.round(skip(X)); if (Y >= 0) this.wet(x, y, d, y1 - w, src[Y * W + X], keep, s); } }
+    }
+    /* Wet asphalt. Same rule as reflect, but rough ground loses detail, so the
+       scene draws a plain version of its lights (draw) and that is mirrored.
+       squash above 1 fits more of the building into a shallow strip of road.
+       dim(slot, fade) darkens with distance, and the far end thins out. */
+    gloss(yw, inside, draw, squash = 1, keep = .82, dim = i => i, s = 4) {
+      const q = new Pic(1), f = typeof yw === 'function' ? yw : () => yw; q.px.fill(255); draw(q);
+      for (let x = 0; x < W; x++) { const w = Math.ceil(f(x)); for (let y = w; y < H; y++) { if (!inside(x, y)) continue;
+        const d = y - w, X = cl(x + this.wob(x, y, d, s), 0, W - 1), Y = Math.ceil(f(X)) - 1 - Math.round(d * squash), t = d / (H - w), b = BAYER[(y & 3) * 4 + (x & 3)] + .5;
+        if (Y >= 0 && b > (t - .5) * .8) this.wet(x, y, d, H - w, dim(q.px[Y * W + X], t + b * .3), keep, s); } }
     }
     /* Reflect one object that stands in the water with its foot at yb */
     mirror(yb, span, draw, inside = () => true, keep = .8, s = 4) {
@@ -208,14 +220,14 @@
          except one. Pick the most covered backgrounds, then lay the trails. */
       const o = meta.over || { slots: [], name: '', rate: 0 }, spots = [], count = new Map();
       for (const t of this.trails) for (let k = 0; k < t.len; k++) {
-        const x = Math.round(t.x + t.dx * k + Math.sin(k * .42 + t.ph) * t.sway), y = Math.round(t.y + t.dy * k);
+        const [x, y] = (t.at ? t.at(k) : [t.x + t.dx * k + Math.sin(k * .42 + t.ph) * t.sway, t.y + t.dy * k]).map(Math.round);
         for (const [i, j, w] of t.shape) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const p = Y * W + X, b = this.px[p]; if (b >= STATIC_END) continue; spots.push([p, k + t.ph * 3 + (w || 0) | 0, b]); count.set(b, (count.get(b) || 0) + 1); }
       }
       const fam = b => { for (const k in SLOT) if (b >= SLOT[k][0] && b < SLOT[k][0] + SLOT[k][1]) return k; }, bases = [];
       const reach = o.reach || 1;
       while (bases.length < o.slots.length) { let best = -1, bs = 0; for (const [b] of count) { if (bases.some(q => Math.abs(q - b) <= reach && fam(q) === fam(b))) continue; let n = 0; for (let d = -reach; d <= reach; d++) if (fam(b + d) === fam(b)) n += (count.get(b + d) || 0) / (1 + Math.abs(d) * .3); if (n > bs) bs = n, best = b; } if (best < 0) break; bases.push(best); }
       for (const [p, k, b] of spots) { let q = -1, m = reach + 1; bases.forEach((v, i) => { const d = Math.abs(v - b); if (d < m && fam(v) === fam(b)) m = d, q = i; }); if (q >= 0) this.px[p] = o.slots[q] + ((k % 8) + 8) % 8; }
-      const overlays = bases.map((base, i) => ({ base, lo: o.slots[i], rate: o.rate, name: o.name, a: o.a || 1, tail: o.tail || 0 }));
+      const overlays = bases.map((base, i) => ({ base, lo: o.slots[i], rate: o.rate, name: o.name, a: o.a || 1, ink: o.ink, tail: o.tail || 0 })).concat(this.signs);
       return Object.assign({ px: this.px, overlays }, meta);
     }
   }

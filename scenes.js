@@ -45,7 +45,7 @@
     for (const [x, y, r] of [[4, 72, 24], [30, 74, 22], [-2, 100, 20], [46, 94, 19], [22, 92, 20], [66, 110, 16], [40, 113, 15], [54, 150, 12], [36, 143, 11]]) p.blob(x, y, r, r * .5, 'bloom', .04, 1, 3);
     p.blob(20, 196, 18, 8, 'leaf', .03, .85); p.blob(66, 212, 22, 7, 'leaf', .03, .85); p.stoneLamp(46, 194, 1.2);
     for (let i = 0; i < 16; i++) p.trail(p.r() * 210, 60 + p.r() * 30, .9 + p.r() * .5, 1.5, 2, 90, [[0, 0], [1, 0]], p.r() * 9);
-    return p.finish({ id: 'taki', ja: '滝', kana: 'Taki', en: 'Shrine falls', season: 'autumn', hour: 9.5, note: 'One long drop beside a hillside pagoda. Every column of water starts at a different slot, so the streaks fall out of step.', over: { slots: DROPS, name: 'petals', rate: 5, reach: 1, a: .9 } });
+    return p.finish({ id: 'taki', ja: '滝', kana: 'Taki', en: 'Shrine falls', season: 'autumn', hour: 9.5, note: 'A long drop beside a hillside pagoda. Each column of water starts at a different color, so the streaks never fall in step.', over: { slots: DROPS, name: 'petals', rate: 5, reach: 1, a: .9 } });
   }
 
   function umi() {
@@ -79,7 +79,7 @@
     p.limb([[392, 92], [366, 60], [350, 28], [316, 12]], 5, 1.4); p.limb([[364, 56], [340, 58], [322, 50]], 2, .7); p.limb([[378, 74], [362, 88], [346, 90]], 2, .7);
     for (const [x, y, r] of [[380, 12, 26], [352, 14, 22], [326, 10, 19], [302, 12, 14], [380, 42, 20], [356, 36, 14], [334, 53, 14], [316, 49, 10], [350, 90, 13], [374, 84, 16], [336, 30, 11]]) p.blob(x, y, r, r * .56, 'bloom', .06, 1, r > 13 ? 3 : 2);
     for (let i = 0; i < 26; i++) p.trail(170 + p.r() * 220, -5 + p.r() * 70, -1.3 - p.r() * .4, 1.2 + p.r() * .4, 2.4, 70, [[0, 0], [1, 0]], p.r() * 9);
-    return p.finish({ id: 'umi', ja: '海', kana: 'Umi', en: 'Gate in the tide', season: 'spring', hour: 18, note: 'A floating gate with Fuji behind it. The path of light is eight slots, and only one of them is ever at its brightest.', over: { slots: DROPS, name: 'petals', rate: 4.5, reach: 2 } });
+    return p.finish({ id: 'umi', ja: '海', kana: 'Umi', en: 'Gate in the tide', season: 'spring', hour: 18, note: 'A gate standing in the sea, with Fuji behind it. The path of sunlight on the water uses only eight colors.', over: { slots: DROPS, name: 'petals', rate: 4.5, reach: 2 } });
   }
 
   /* 7 by 7 kana for the shop signs */
@@ -135,7 +135,7 @@
     for (let i = 0; i < 22; i++) { const y = 176 + p.r() * 38; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'river', .28, i, 1.5); }
     for (let i = 0; i < 6; i++) p.mist(330 + i * 4, 60 - i * 8, 10 + i * 3, 9, .5, i);
     for (let i = 0; i < 150; i++) p.trail(p.r() * 420, -20 + p.r() * 60, -.6, 4, 0, 50, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
-    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'Noodle shops in the rain. The street holds a still mirror of the shopfronts, and moving water shows through the gaps.', over: { slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5 } });
+    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'Noodle shops in the rain. The reflections hold still. Moving water shows through the gaps between them.', over: { slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5 } });
   }
 
   function yuki() {
@@ -179,7 +179,7 @@
     /* snowed-over shrubs in front */
     p.blob(66, 216, 26, 9, 'leaf', 0, .5); p.blob(62, 210, 24, 6, 'snow', .45, 1); p.blob(360, 214, 22, 6, 'snow', .4, 1);
     for (let i = 0; i < 90; i++) p.trail(p.r() * 400 - 10, -10 + p.r() * 24, -.35 + p.r() * .5, 2.2 + p.r() * .5, 1.7, 110, i % 4 ? [[0, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]], p.r() * 30);
-    return p.finish({ id: 'yuki', ja: '雪', kana: 'Yuki', en: 'Snow village', season: 'winter', hour: 21, note: 'Thatched farmhouses under steady snow. A flake is eight slots painted the same colour as the background, with one turned white.', over: { slots: DROPS.concat([]), name: 'snow', rate: 5, reach: 2 } });
+    return p.finish({ id: 'yuki', ja: '雪', kana: 'Yuki', en: 'Snow village', season: 'winter', hour: 21, note: 'Thatched farmhouses under steady snow. No flake moves. A white spot is passed along a path of matching blues.', over: { slots: DROPS.concat([]), name: 'snow', rate: 5, reach: 2 } });
   }
 
   N.SCENES = { taki, umi, yokocho, yuki };

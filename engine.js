@@ -67,7 +67,7 @@
     sumi: { ja: '墨', en: 'Ink wash', ui: ['#f0ece0', '#1d1c1a', '#bb2d1b'], map: S('#121212 #35332f #6c6962 #aaa598 #dcd7c8 #f6f2e6'), red: true,
       sky: S('#b0aa9c #d2ccbe #e8e2d4 #f2eee2 #f6f2e6'), far: S('#a8a396 #bfb9ac #d6d0c2'), mid: S('#4a4742 #78746a #a8a295'),
       water: S('#55524c #8e897e #d4cebf #fffcf2'), mist: S('#cdc7b9 #f4f0e4'), glow: S('#6c2018 #d04a30 #fff6e4'), orb: '#c8371f', drop: '#ffffff' },
-    matcha: { ja: '抹茶', en: 'Matcha handheld', ui: ['#1d3212', '#e6f2b4', '#bcd954'], map: S('#14260e #2c4c1a #55782a #8fae3c #c4d668 #ecf4b0'),
+    matcha: { ja: '抹茶', en: 'Matcha', ui: ['#1d3212', '#e6f2b4', '#bcd954'], map: S('#14260e #2c4c1a #55782a #8fae3c #c4d668 #ecf4b0'),
       sky: S('#55782a #8fae3c #b4ca58 #d2e080 #ecf4b0'), far: S('#6c8c30 #8fae3c #aac250'), mid: S('#20380f #2c4c1a #55782a'),
       water: S('#2c4c1a #55782a #b4ca58 #f4fac4'), mist: S('#8fae3c #dcea94'), glow: S('#55782a #c4d668 #fbffd8'), orb: '#f6fcc8', drop: '#f4fac4' },
   };
@@ -107,9 +107,12 @@
     run('mist', (t, i) => grad(T.mist, PATTERN.mist[i]));
     run('flame', (t, i) => grad(T.glow, PATTERN.flame[i]));
     run('glint', (t, i) => mix(T.water[0], grad(T.glow, .62 + PATTERN.glint[i] * .38), PATTERN.glint[i] * .9 + .06));
-    const d = hex(T.drop);
-    for (const o of overlays || []) for (let i = 0; i < 8; i++) {
-      const b = get(o.base);
+    const drop = hex(T.drop);
+    /* Signs bring their own eight colours. They glow, so the hour barely dims them */
+    const sign = h => { const c = hex(h); return T.map ? grad(T.map, .08 + lum(c) * .9) : themeId === 'noon' ? mix(c, [205, 222, 226], .16) : themeId === 'dawn' ? mix(c, [255, 190, 180], .1) : c; };
+    for (const o of overlays || []) if (o.sign) o.sign.forEach((h, i) => put(o.lo + i, sign(h)));
+    else for (let i = 0; i < 8; i++) {
+      const b = get(o.base), d = o.ink ? get(o.ink) : drop;
       put(o.lo + i, i === 0 ? mix(b, d, o.a) : i === 7 && o.tail ? mix(b, d, o.a * o.tail) : b);
     }
     return out;
@@ -117,10 +120,10 @@
   function paletteAt(hour, season, overlays) {
     let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++;
     const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1], t = (hour - h0) / (h1 - h0);
-    const A = basePalette(a, season, overlays); if (a === b) return { base: A, theme: a };
+    const A = basePalette(a, season, overlays); if (a === b) return { base: A, theme: a, from: a, to: a, t: 0 };
     const B = basePalette(b, season, overlays);
     for (let j = 0; j < 768; j++) A[j] += (B[j] - A[j]) * t;
-    return { base: A, theme: t < .5 ? a : b };
+    return { base: A, theme: t < .5 ? a : b, from: a, to: b, t };
   }
 
   /* Turn resting colours into this instant's colours. Each range rotates by
@@ -147,7 +150,7 @@
       let any = false; for (let i = lo; i < lo + n; i++) any = any || used[i];
       if (any) list.push({ name: k, lo, n, rate: RATE[k] * (scene.rates && scene.rates[k] || 1) });
     }
-    scene.overlays.forEach((o, i) => list.push({ name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate }));
+    scene.overlays.forEach((o, i) => list.push(o.sign ? { name: o.name, lo: o.lo, n: 8, rate: o.rate, sign: o.sign } : { name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate }));
     return list;
   }
   /* Draw indexes through the palette into an ImageData */

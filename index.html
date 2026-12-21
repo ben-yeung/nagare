@@ -3,94 +3,133 @@
 <head>
 <meta charset="utf-8">
 <title>Nagare color cycling</title>
-<meta name="claude:search" content="An animated gallery of original Japanese pixel-art scenes: a shrine waterfall, a gate in the sea by Fuji, a rainy noodle lane and a snow village. All motion comes from 8-bit palette color cycling, like classic canvas cycle and Living Worlds pictures. Change the time of day, season and palette, magnify the slots, or paint your own flowing scene in the pixel editor.">
+<meta name="claude:search" content="An animated gallery of original Japanese pixel-art scenes: a shrine waterfall, a gate in the sea by Fuji, a rainy noodle lane, a snow village, a corner konbini, neon Akihabara and the deer of Nara. All motion comes from 8-bit palette color cycling, like classic canvas cycle and Living Worlds pictures. Change the time of day, season and palette, magnify the slots, or switch to Paint, a docked studio with tools, palette cycles and zoom, to make your own flowing scene.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1><span lang="ja">流れ</span> Nagare</h1>
-  <nav aria-label="Sections"><a href="#gallery">Gallery</a><a href="#how">How it works</a><a href="#make">Make one</a></nav>
-</header>
-
-<main>
-<section id="gallery">
-  <div id="stage"><canvas id="view" width="384" height="216" aria-label="Animated pixel-art scene. Click to aim the magnifier."></canvas></div>
-  <div class="wrap">
-    <canvas id="strip" width="1024" height="64" aria-label="The 256 palette slots, live. Click a slot to see where it is used."></canvas>
-    <p id="slotinfo" aria-live="off">These are the picture's 256 colours. Point at the picture to find its slot, or click a slot to light up its pixels.</p>
-    <div id="scenes" role="group" aria-label="Scenes"></div>
-    <div class="about"><div><h2 id="sname"></h2><p id="snote"></p></div>
-      <div class="row"><button id="play" class="main">Pause</button><button id="xray" aria-pressed="false">Show slots</button><button id="blend" aria-pressed="true">Smooth blend</button><button id="full">Full screen</button><button id="edit">Edit this scene</button></div></div>
-    <div class="controls">
-      <div><h3>Palette</h3><div id="themes" class="chips" role="group" aria-label="Palette"></div></div>
-      <div><h3>Season</h3><div id="seasons" class="chips" role="group" aria-label="Season"></div></div>
-      <div><label for="hour">Time of day <output id="hourout"></output></label><input id="hour" type="range" min="0" max="24" step="0.05"><button id="day" aria-pressed="false">Let the day pass</button></div>
-      <div><label for="speed">Water speed <output id="speedout"></output></label><input id="speed" type="range" min="-2" max="4" step="0.25" value="1"><p class="hint">Below zero, everything flows uphill.</p></div>
+<main id="studio" data-mode="view">
+  <header>
+    <div id="brand"><h1><span lang="ja">流れ</span> Nagare</h1><a href="#how">How it works</a></div>
+    <div id="bar">
+    <div id="modes" role="group" aria-label="Mode"><button data-k="view">View</button><button data-k="paint">Paint</button></div>
+    <div class="acts v"><button id="play">Pause</button><button id="xray" aria-pressed="false">Toggle Moving Colors</button><button id="blend" aria-pressed="true">Smooth fade</button><button id="full">Full screen</button><button id="edit" class="main">Edit this scene</button></div>
+    <div class="acts p"><button id="undo">Undo</button><button id="redo">Redo</button><button id="mplay">Pause</button>
+      <label id="sizewrap">Size <input id="msize" type="range" min="1" max="24" value="5"><output id="msizeout">5</output></label>
+      <label id="stampwrap">Stamp <select id="mstamp"></select></label><button id="msave" class="main">Save</button></div>
+    <button id="bare" aria-pressed="false" title="Shortcut: \">Hide panels</button>
     </div>
+  </header>
+
+  <div id="scenes" class="rail v" role="group" aria-label="Scenes"></div>
+  <div id="tools" class="rail p" role="group" aria-label="Tools"></div>
+
+  <div id="mid">
+    <div id="stage" class="v"><canvas id="view" width="384" height="216" aria-label="Animated pixel-art scene. Click to aim the magnifier."></canvas></div>
+    <div id="mscroll" class="p"><div id="mwrap"><canvas id="mview" width="384" height="216" tabindex="0" aria-label="Drawing canvas"></canvas><i id="ring"></i></div></div>
+    <div class="foot v"><canvas id="strip" width="1376" height="192" aria-label="All 256 colors, live. Click one to see where it is used."></canvas><p id="slotinfo">This is every color in the picture. Point at a square to light it up above. Click to keep it lit.</p></div>
+    <div class="foot p"><p><span id="mhelp" aria-live="polite"></span> <span id="msg" role="status"></span></p>
+      <div id="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out">-</button><button id="zfit">Fit</button><button id="zin" aria-label="Zoom in">+</button></div></div>
   </div>
-</section>
+
+  <aside class="v" aria-label="Light and palette">
+    <h2 id="sname"></h2><p id="snote"></p>
+    <h3>Palette</h3><div id="themes" class="chips" role="group" aria-label="Palette"></div>
+    <h3>Season</h3><div id="seasons" class="chips" role="group" aria-label="Season"></div>
+    <label for="hour">Time <output id="hourout"></output></label><input id="hour" type="range" min="0" max="24" step="0.05"><button id="day" aria-pressed="false">Let the day pass</button>
+    <label for="speed">Water speed <output id="speedout"></output></label><input id="speed" type="range" min="-2" max="4" step="0.25" value="1"><p class="hint">Below zero, everything flows uphill.</p>
+  </aside>
+
+  <aside class="p" aria-label="Scene panels">
+    <div id="tabs" role="group" aria-label="Panel"><button data-k="color">Color</button><button data-k="scene">Scene</button></div>
+    <div id="tab-color">
+      <canvas id="mpal" width="256" height="256" tabindex="0" aria-label="Palette grid. Click a slot, or drag across several. Arrow keys move the selection."></canvas>
+      <div class="row"><input id="mcolor" type="color" aria-label="Color of the selected slot"><span id="mselout"></span><button id="mramp">Blend between</button></div>
+      <h3>Moving colors</h3><div id="mcycles"></div><button id="mcycleadd">Animate selected colors</button>
+    </div>
+    <div id="tab-scene">
+      <label for="mname">Name</label><input id="mname" type="text" maxlength="40" value="My scene">
+      <h3>Start again</h3><div class="chips"><button id="mland">Random landscape</button><button id="mblank">Blank sky</button></div>
+      <label for="mfrom">Copy a gallery scene</label><select id="mfrom"></select>
+      <label for="mtheme">Recolor</label><select id="mtheme"></select>
+      <h3>Saved in this browser</h3><div id="saved"></div>
+      <h3>Export</h3><div class="chips"><button id="mpng">Image</button><button id="mfile">Scene file</button><button id="mcopy">Copy code</button></div>
+      <details><summary>Open a file or code</summary><input id="mopen" type="file" accept=".json,application/json" aria-label="Scene file"><textarea id="mcode" rows="3" aria-label="Scene code" placeholder="Paste scene code here"></textarea><button id="mload">Open code</button></details>
+    </div>
+  </aside>
+</main>
 
 <section id="how" class="tint">
   <div class="wrap">
-    <h2>Not one pixel moves</h2>
-    <div class="lens">
-      <canvas id="lens" aria-label="Magnified pixels with their fixed slot numbers"></canvas>
-      <div>
-        <p>This is a 24 by 14 pixel patch of the scene above. Each number is a palette slot, and the numbers never change. Click anywhere on the picture to look closer there.</p>
-        <p>The motion is in the palette. In a cycling range, every slot hands its colour to the next one. If neighbouring pixels hold neighbouring slots, the eye sees water run.</p>
-        <p>Smooth blend fades each hand-off, so a slow range drifts instead of ticking.</p>
-        <div class="row"><button id="back">Step back</button><button id="fwd" class="main">Step forward</button></div>
-      </div>
-    </div>
-    <h3>Ranges moving in this scene</h3>
-    <div id="ranges"></div>
-    <p>Falling petals, rain and snow use the oldest trick of all. Each flake's path is painted in eight slots that match the paint behind it, except for one. Cycle those eight and the odd one falls.</p>
-  </div>
-</section>
+    <h2>The numbers stay put. The colors move.</h2>
+    <p>Think of paint by numbers. The picture is a grid of numbers, and a separate list says what color each number means. This page paints the grid once and then keeps editing the list.</p>
+    <div id="row" aria-label="Eight numbered squares passing a bright color along"></div>
+    <p>These eight squares never trade places. At each step, every number takes the color its neighbor had. The bright spot seems to travel, like the chasing lights on a theater sign, where each bulb stays in its socket.</p>
+    <div class="row"><button id="back">Step back</button><button id="fwd">Step forward</button><button id="auto" aria-pressed="true">Autoplay</button></div>
 
-<section id="make">
-  <div class="wrap">
-    <h2>Make your own</h2>
-    <p>Choose a start, paint with the moving brushes, then tune the colours and speeds. Your drawing is kept in this browser.</p>
-    <div class="row start"><button id="mland" class="main">New random landscape</button><button id="mblank">Blank sky</button>
-      <label>Start from <select id="mfrom"></select></label><label>Recolour with <select id="mtheme"></select></label></div>
-    <div id="studio">
-      <div id="tools" role="group" aria-label="Tools"></div>
-      <div id="desk">
-        <div id="mscroll"><canvas id="mview" width="384" height="216" tabindex="0" aria-label="Drawing canvas"></canvas></div>
-        <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="mplay">Pause</button>
-          <label>Size <input id="msize" type="range" min="1" max="24" value="5"><output id="msizeout">5</output></label>
-          <label>Zoom <select id="mzoom"><option value="1">Fit</option><option value="2">2x</option><option value="4">4x</option></select></label>
-          <label id="stampwrap">Stamp <select id="mstamp"></select></label></div>
-        <p id="mhelp" aria-live="polite"></p>
-      </div>
-      <div id="side">
-        <h3>Palette</h3>
-        <canvas id="mpal" width="256" height="256" tabindex="0" aria-label="Palette grid. Click a slot, or drag across several. Arrow keys move the selection."></canvas>
-        <div class="row"><label><input id="mcolor" type="color" aria-label="Colour of the selected slot"> <span id="mselout"></span></label><button id="mramp">Blend ends</button></div>
-        <h3>Cycles</h3>
-        <div id="mcycles"></div>
-        <button id="mcycleadd">Cycle selected slots</button>
+    <div class="lens">
+      <canvas id="lens" aria-label="Magnified pixels with their fixed numbers"></canvas>
+      <div>
+        <h3>The same trick in the picture</h3>
+        <p>This is a small patch of the scene above, magnified. Water is painted with numbers that count up in the direction it should flow. Rocks use numbers whose colors hold still.</p>
+        <p>Click anywhere on the picture to magnify that spot. Step forward and watch the numbers: they don't change.</p>
       </div>
     </div>
-    <div class="row"><label>Name <input id="mname" type="text" maxlength="40" value="My scene"></label><button id="msave" class="main">Save</button><button id="mpng">Download image</button><button id="mfile">Download scene file</button><button id="mcopy">Copy scene code</button></div>
-    <div id="saved"></div>
-    <details><summary>Open a scene from a file or code</summary><p><input id="mopen" type="file" accept=".json,application/json" aria-label="Scene file"></p><textarea id="mcode" rows="3" aria-label="Scene code" placeholder="Paste scene code here"></textarea><button id="mload">Open code</button></details>
-    <p id="msg" role="status"></p>
+
+    <div class="two">
+      <div><h3>Why your eye sees water</h3>
+        <p>Your eye tracks patterns of light and dark. When a pattern shifts a little at a time, you see motion, even if nothing changed place.</p>
+        <p><a href="https://www.cns.nyu.edu/heegerlab/content/publications/Freeman-siggraph1991.pdf">Researchers at MIT and NASA Ames</a> showed this in 1991 with <a id="einstein" href="https://www.cns.nyu.edu/heegerlab/content/publications/Freeman-siggraph1991.pdf#page=2" aria-describedby="card">a photo of Einstein</a>. They made its light and dark ripples shift in place, and he seemed to drift sideways forever without leaving his spot. Their method uses image filters, not a color list, but it relies on the same quirk of vision.</p></div>
+      <div><h3>Falling snow is one odd color out</h3>
+        <p>Each flake's path is painted with eight numbers. Seven match the sky behind it and one is white. As the colors rotate, the white one steps down the path, and you see a flake fall.</p>
+        <p>Rain and petals work the same way.</p></div>
+    </div>
+
+    <h3>Why people bothered</h3>
+    <p>In 1979, <a href="https://history.siggraph.org/?p=104558">Richard Shoup described</a> animating a single still picture by changing only its color table. Redrawing a whole picture quickly was very expensive then. Changing a short list of colors was not.</p>
+    <p>The savings still hold. <a href="https://www.scitepress.org/PublishedPapers/2024/124325">A 2024 Carleton University paper</a> compares ways to store the same 100-frame animation:</p>
+    <div id="sizes"><div><span>Animated GIF</span><b style="width:100%"></b><span>about 25 MB</span></div><div><span>One picture, 100 color lists</span><b style="width:1.32%"></b><span>about 0.33 MB</span></div></div>
+
+    <div class="two">
+      <div><h3>What it can't do</h3>
+        <p><a href="https://www.scitepress.org/PublishedPapers/2024/124325">The same paper</a> explains the catch. The method suits things that stay in place while their colors change, such as waves, snow or shifting daylight. It struggles with large movement, and a camera panning across a detailed scene is one of the worst cases.</p>
+        <p>That's why these scenes hold still and let the water do the work.</p></div>
+      <div><h3>How it's done now</h3>
+        <p><a href="https://research.google/pubs/generative-image-dynamics/">Google Research</a> took on the same goal, bringing a still picture to life, in 2024. <a href="https://generative-dynamics.github.io">Its model</a> learned from real video how trees, flowers and candles sway, then predicts how the things in a photo would move.</p>
+        <p>That approach generates new frames of video. Color cycling never makes a new picture at all.</p></div>
+    </div>
+
+    <h3>Colors moving in this scene right now</h3>
+    <div id="ranges"></div>
+
+    <h3>Read more</h3>
+    <ul>
+      <li><a href="https://history.siggraph.org/?p=104558">Color Table Animation</a>, Richard G. Shoup, SIGGRAPH 1979</li>
+      <li><a href="https://www.cns.nyu.edu/heegerlab/content/publications/Freeman-siggraph1991.pdf">Motion Without Movement</a>, Freeman, Adelson and Heeger, SIGGRAPH 1991</li>
+      <li><a href="https://www.scitepress.org/PublishedPapers/2024/124325">Automated Palette Cycling Animations</a>, Javid and Mould, GRAPP 2024</li>
+      <li><a href="https://generative-dynamics.github.io">Generative Image Dynamics</a>, Li, Tucker, Snavely and Holynski, CVPR 2024</li>
+      <li><a href="http://www.effectgames.com/effect/article-Old_School_Color_Cycling_with_HTML5.html">Old School Color Cycling with HTML5</a>, the article behind Canvas Cycle</li>
+    </ul>
   </div>
 </section>
-</main>
 
 <footer class="tint"><div class="wrap">
-  <p>Inspired by Mark J. Ferrari's colour-cycling paintings, including Jungle Waterfalls and the Living Worlds series, and by Joseph Huckaby's <a href="http://www.effectgames.com/demos/canvascycle/">Canvas Cycle</a>, which brought them to the browser with BlendShift. The scenes here are original and are painted by code. This page isn't affiliated with either artist.</p>
+  <p>Inspired by Mark J. Ferrari's color-cycling paintings, including Jungle Waterfalls and the Living Worlds series, and by Joseph Huckaby's <a href="http://www.effectgames.com/demos/canvascycle/">Canvas Cycle</a>, which brought them to the browser with a smooth fade between colors.</p>
+  <p>Every scene here is original and painted by code. Not affiliated with either artist. The code is on <a href="https://github.com/ben-yeung/nagare">GitHub</a>.</p>
 </div></footer>
+<div id="card" role="tooltip" hidden>
+  <div><canvas id="portrait" width="132" height="156" aria-label="Pixel portrait of Albert Einstein"></canvas><canvas id="drift" width="132" height="156" aria-label="The same portrait, filtered so it seems to slide right"></canvas></div>
+  <p>Left, the still picture. Right, the 1991 method: he seems to slide right but never moves. <a href="https://www.cns.nyu.edu/heegerlab/content/publications/Freeman-siggraph1991.pdf#page=2">See the paper's photo</a> in figure 2.</p>
+</div>
 <script src="engine.js"></script>
 <script src="painter.js"></script>
 <script src="scenes.js"></script>
+<script src="places.js"></script>
 <script src="viewer.js"></script>
 <script src="maker.js"></script>
+<script src="portrait.js"></script>
+<script src="drift.js"></script>
 </body>
 </html>
