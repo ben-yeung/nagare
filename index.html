@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nagare color cycling</title>
+<meta name="claude:search" content="An animated gallery of original Japanese pixel-art scenes: a shrine waterfall, a gate in the sea by Fuji, a rainy noodle lane and a snow village. All motion comes from 8-bit palette color cycling, like classic canvas cycle and Living Worlds pictures. Change the time of day, season and palette, magnify the slots, or paint your own flowing scene in the pixel editor.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span lang="ja">流れ</span> Nagare</h1>
+  <nav aria-label="Sections"><a href="#gallery">Gallery</a><a href="#how">How it works</a><a href="#make">Make one</a></nav>
+</header>
+
+<main>
+<section id="gallery">
+  <div id="stage"><canvas id="view" width="384" height="216" aria-label="Animated pixel-art scene. Click to aim the magnifier."></canvas></div>
+  <div class="wrap">
+    <canvas id="strip" width="1024" height="64" aria-label="The 256 palette slots, live. Click a slot to see where it is used."></canvas>
+    <p id="slotinfo" aria-live="off">These are the picture's 256 colours. Point at the picture to find its slot, or click a slot to light up its pixels.</p>
+    <div id="scenes" role="group" aria-label="Scenes"></div>
+    <div class="about"><div><h2 id="sname"></h2><p id="snote"></p></div>
+      <div class="row"><button id="play" class="main">Pause</button><button id="xray" aria-pressed="false">Show slots</button><button id="blend" aria-pressed="true">Smooth blend</button><button id="full">Full screen</button><button id="edit">Edit this scene</button></div></div>
+    <div class="controls">
+      <div><h3>Palette</h3><div id="themes" class="chips" role="group" aria-label="Palette"></div></div>
+      <div><h3>Season</h3><div id="seasons" class="chips" role="group" aria-label="Season"></div></div>
+      <div><label for="hour">Time of day <output id="hourout"></output></label><input id="hour" type="range" min="0" max="24" step="0.05"><button id="day" aria-pressed="false">Let the day pass</button></div>
+      <div><label for="speed">Water speed <output id="speedout"></output></label><input id="speed" type="range" min="-2" max="4" step="0.25" value="1"><p class="hint">Below zero, everything flows uphill.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="tint">
+  <div class="wrap">
+    <h2>Not one pixel moves</h2>
+    <div class="lens">
+      <canvas id="lens" aria-label="Magnified pixels with their fixed slot numbers"></canvas>
+      <div>
+        <p>This is a 24 by 14 pixel patch of the scene above. Each number is a palette slot, and the numbers never change. Click anywhere on the picture to look closer there.</p>
+        <p>The motion is in the palette. In a cycling range, every slot hands its colour to the next one. If neighbouring pixels hold neighbouring slots, the eye sees water run.</p>
+        <p>Smooth blend fades each hand-off, so a slow range drifts instead of ticking.</p>
+        <div class="row"><button id="back">Step back</button><button id="fwd" class="main">Step forward</button></div>
+      </div>
+    </div>
+    <h3>Ranges moving in this scene</h3>
+    <div id="ranges"></div>
+    <p>Falling petals, rain and snow use the oldest trick of all. Each flake's path is painted in eight slots that match the paint behind it, except for one. Cycle those eight and the odd one falls.</p>
+  </div>
+</section>
+
+<section id="make">
+  <div class="wrap">
+    <h2>Make your own</h2>
+    <p>Choose a start, paint with the moving brushes, then tune the colours and speeds. Your drawing is kept in this browser.</p>
+    <div class="row start"><button id="mland" class="main">New random landscape</button><button id="mblank">Blank sky</button>
+      <label>Start from <select id="mfrom"></select></label><label>Recolour with <select id="mtheme"></select></label></div>
+    <div id="studio">
+      <div id="tools" role="group" aria-label="Tools"></div>
+      <div id="desk">
+        <div id="mscroll"><canvas id="mview" width="384" height="216" tabindex="0" aria-label="Drawing canvas"></canvas></div>
+        <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="mplay">Pause</button>
+          <label>Size <input id="msize" type="range" min="1" max="24" value="5"><output id="msizeout">5</output></label>
+          <label>Zoom <select id="mzoom"><option value="1">Fit</option><option value="2">2x</option><option value="4">4x</option></select></label>
+          <label id="stampwrap">Stamp <select id="mstamp"></select></label></div>
+        <p id="mhelp" aria-live="polite"></p>
+      </div>
+      <div id="side">
+        <h3>Palette</h3>
+        <canvas id="mpal" width="256" height="256" tabindex="0" aria-label="Palette grid. Click a slot, or drag across several. Arrow keys move the selection."></canvas>
+        <div class="row"><label><input id="mcolor" type="color" aria-label="Colour of the selected slot"> <span id="mselout"></span></label><button id="mramp">Blend ends</button></div>
+        <h3>Cycles</h3>
+        <div id="mcycles"></div>
+        <button id="mcycleadd">Cycle selected slots</button>
+      </div>
+    </div>
+    <div class="row"><label>Name <input id="mname" type="text" maxlength="40" value="My scene"></label><button id="msave" class="main">Save</button><button id="mpng">Download image</button><button id="mfile">Download scene file</button><button id="mcopy">Copy scene code</button></div>
+    <div id="saved"></div>
+    <details><summary>Open a scene from a file or code</summary><p><input id="mopen" type="file" accept=".json,application/json" aria-label="Scene file"></p><textarea id="mcode" rows="3" aria-label="Scene code" placeholder="Paste scene code here"></textarea><button id="mload">Open code</button></details>
+    <p id="msg" role="status"></p>
+  </div>
+</section>
+</main>
+
+<footer class="tint"><div class="wrap">
+  <p>Inspired by Mark J. Ferrari's colour-cycling paintings, including Jungle Waterfalls and the Living Worlds series, and by Joseph Huckaby's <a href="http://www.effectgames.com/demos/canvascycle/">Canvas Cycle</a>, which brought them to the browser with BlendShift. The scenes here are original and are painted by code. This page isn't affiliated with either artist.</p>
+</div></footer>
+<script src="engine.js"></script>
+<script src="painter.js"></script>
+<script src="scenes.js"></script>
+<script src="viewer.js"></script>
+<script src="maker.js"></script>
+</body>
+</html>
