@@ -28,10 +28,10 @@
     p.signs = [
       { lo: 144, name: 'store', rate: 0, sign: ['#fbfeff', '#e3efe9', '#12a45a', '#1467c4', '#ff7d4a', '#e23c50', '#ffd451', '#23424e'] },
       { lo: 152, name: 'shelves', rate: 0, sign: ['#c3d3cf', '#93a9aa', '#5d7780', '#fff1c9', '#7cc274', '#6fb0e4', '#f2a0ae', '#3a5a66'] },
-      { lo: 216, name: 'buttons', rate: 5, sign: ['#ffffff', '#8fd0ff', '#3f8cff', '#2c5fd0', '#2c5fd0', '#2c5fd0', '#3f8cff', '#8fd0ff'] },
-      { lo: 192, name: 'rain on the lit shop', rate: 13, sign: ['#8fa9b4', '#e3efe9', '#e3efe9', '#e3efe9', '#e3efe9', '#e3efe9', '#e3efe9', '#b9ccd0'] },
+      /* rain in front of the shop: one range for each colour it crosses */
+      ...[[192, '#fbfeff', '#a3bac6'], [200, '#e3efe9', '#93acb8'], [208, '#12a45a', '#8fd0b4'], [216, '#e23c50', '#f0a4ae']].map(([lo, c, d]) => ({ lo, name: 'rain on the shop', rate: 13, sign: [d, c, c, c, c, c, c, d] })),
     ];
-    const A = pen(p, 144), B = pen(p, 152), C = pen(p, 216), put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]);
+    const A = pen(p, 144), B = pen(p, 152), put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]);
     const good = (x, y, s) => { const h = hash(x, y, s); return h < .14 ? [0, 5] : h < .28 ? [0, 6] : h < .38 ? [0, 2] : h < .48 ? [0, 3] : h < .58 ? [0, 4] : h < .7 ? [1, 4] : h < .82 ? [1, 5] : h < .92 ? [1, 6] : [0, 0]; };
     /* summer sky with a tower of cloud */
     p.sky(140); p.disc(66, 30, 8, (x, y) => p.set(x, y, 141));
@@ -65,12 +65,12 @@
       const c = i % 40, q = (j - 36) % 7; if (c > 35) return A(x, y, 1); return q === 0 ? A(x, y, 0) : q === 6 ? B(x, y, 1) : c % 4 === 3 ? B(x, y, 0) : q === 1 && hash(i >> 2, j, 8) > .5 ? B(x, y, 0) : put(x, y, good(i >> 2, (j - 36) / 7 | 0, 5)); });
     /* counter on the right: menu boards, hot case, till */
     box(236, 120, 82, 41, (x, y, i, j) => j < 10 ? (i % 20 > 17 ? A(x, y, 1) : j < 1 || j > 8 ? A(x, y, 5) : j > 5 ? A(x, y, 0) : A(x, y, hash(i >> 2, j >> 1, 9) > .55 ? [5, 4][i % 2] : 6)) : j < 25 ? A(x, y, 1) : j < 27 ? A(x, y, 0) : j < 30 ? A(x, y, 2) : B(x, y, i % 18 === 17 ? 1 : 0));
-    box(286, 131, 24, 14, (x, y, i, j) => i === 0 || i === 23 || j === 0 ? B(x, y, 2) : j === 7 ? A(x, y, 0) : p.cyc(x, y, 'flame', i * .3 + j * .4)); box(252, 136, 12, 9, (x, y, i, j) => j < 6 ? B(x, y, j && i && i < 11 ? 5 : 7) : B(x, y, 2));
+    box(286, 131, 24, 14, (x, y, i, j) => i === 0 || i === 23 || j === 0 ? B(x, y, 2) : j === 7 ? A(x, y, 0) : p.dot(x, y, 'glow', (i + j * 1.3) % 9 < 3 ? .92 : .74, .3)); box(252, 136, 12, 9, (x, y, i, j) => j < 6 ? B(x, y, j && i && i < 11 ? 5 : 7) : B(x, y, 2));
     /* magazine rack, spines to the street */
     box(L + 3, 142, 62, 19, (x, y, i, j) => j === 0 || j === 9 ? A(x, y, 0) : i % 6 === 5 ? B(x, y, 2) : (j % 9) < 4 && i % 6 > 0 && i % 6 < 4 ? put(x, y, good(i / 6 | 0, j / 9 | 0, 31)) : put(x, y, good(i / 6 | 0, j / 9 | 0, 30)));
     /* hanging posters and a cash machine sign */
     const poster = (x, y, w, h, a, b, c) => box(x, y, w, h, (X, Y, i, j) => A(X, Y, i === 0 || j === 0 || i === w - 1 || j === h - 1 ? 0 : j > h * .6 ? (j % 2 && i > 1 && i < w - 2 ? b : 0) : Math.hypot(i - w / 2, j - h * .32) < w * .28 ? c : a));
-    poster(158, 112, 10, 13, 5, 5, 6); poster(174, 112, 10, 13, 2, 3, 0); poster(206, 112, 10, 13, 6, 5, 4); poster(220, 112, 10, 13, 3, 3, 6);
+    poster(158, 112, 10, 13, 5, 5, 0); poster(174, 112, 10, 13, 2, 3, 0); poster(206, 112, 10, 13, 5, 2, 0); poster(220, 112, 10, 13, 3, 3, 0);
     box(22, 112, 24, 10, (x, y, i, j) => A(x, y, j === 0 || j === 9 || i === 0 || i === 23 ? 5 : 0)); sprite(['.##..###.#...#', '#..#..#..##.##', '####..#..#.#.#', '#..#..#..#...#', '#..#..#..#...#'], 27, 115, (x, y) => A(x, y, 5));
     /* window frames and the low wall */
     for (const x of [L, 48, 80, 142, 172, 203, 234, 276, R - 3]) p.rect(x, g0, x === 80 || x === 142 ? 4 : 2, yw - g0, 'stone', (u, v, i) => i ? .25 : .65);
@@ -85,7 +85,7 @@
     const vend = (x, y, body, trim) => { const w = 24, h = 43; p.rect(x - 1, y - 1, w + 2, h + 2, 'ink', 0);
       box(x, y, w, h, (X, Y, i, j) => {
         if (i > 1 && i < 22 && j > 1 && j < 24) { const k = i - 2, r = j - 2; if (r < 2) return A(X, Y, 0); const n = Math.floor((r - 2) / 7), q = (r - 2) % 7; if (n > 2 || r > 21) return A(X, Y, 1);
-          if (q === 6) return k % 3 < 2 ? C(X, Y, k / 3 + n * 3) : B(X, Y, 2); if (q === 5) return B(X, Y, 0);
+          if (q === 6) return k % 3 < 2 ? A(X, Y, 3) : B(X, Y, 2); if (q === 5) return B(X, Y, 0);
           const c = k % 3, id = good(Math.floor(k / 6) + x, n, 4); if (c === 2) return A(X, Y, 1); if (q === 0) return n < 2 ? (c ? A(X, Y, 1) : A(X, Y, 0)) : A(X, Y, 1); return q === 3 ? A(X, Y, 0) : put(X, Y, id[1] || id[0] ? id : [0, 3]); }
         if (j > 25 && j < 33 && i > 1 && i < 13) return A(X, Y, j === 26 || j === 32 || i === 2 || i === 12 ? 0 : Math.hypot(i - 7, j - 29) < 2 ? 6 : trim);
         if (j > 25 && j < 33 && i > 13 && i < 22) return i > 15 && i < 20 && j === 27 ? A(X, Y, 5) : i > 15 && i < 18 && j > 28 && j < 32 ? B(X, Y, 0) : i === 20 && j === 30 ? A(X, Y, 6) : p.dot(X, Y, 'ink', 0);
@@ -122,9 +122,9 @@
     p.rect(28, 58, 14, 2, 'stone', .7); p.rect(39, 60, 10, 3, 'stone', .5); box(40, 63, 8, 2, (x, y) => A(x, y, 0));
     /* light rain: rings where drops land, thin streaks above */
     for (let i = 0; i < 26; i++) { const y = yw + 7 + p.r() * (H - yw - 9), r = 3.5 + (y - yw) * .1, x = p.r() * W; for (let v = -r * .4; v <= r * .4; v++) for (let u = -r; u <= r; u++) { const d = Math.hypot(u, v / .4); const at = Math.round(y + v) * W + Math.round(x + u); if (d <= r && !(p.px[at] >= 133 && p.px[at] < 141) && (d > r - 1.3 || d < r * .45)) p.cyc(x + u, y + v, 'river', d * 1.3 + i * 3); } }
-    for (let i = 0; i < 85; i++) p.trail(p.r() * 420, -20 + p.r() * 60, -.5, 4, 0, 50, [[0, 0], [0, 1], [0, 2, -1]], p.r() * 30);
-    for (let i = 0; i < 46; i++) { const x = L + p.r() * (R - L + 60), o = p.r() * 8 | 0; for (let y = 86; y < yw; y++) { const X = Math.round(x - (y - 86) * .125), k = Math.floor((y - 86) / 4), at = y * W + X; if (X >= 0 && X < W && (y - 86) % 4 < 3 && y >= g0 && p.px[at] === 145) p.set(X, y, 192 + (k + o) % 8); } }
-    return p.finish({ id: 'konbini', ja: '店', kana: 'Mise', en: 'Corner konbini', season: 'summer', hour: 18.3, note: 'A corner shop in light summer rain. The store glows at every hour, and the wet ground carries its light. Each falling streak is eight colors taking turns.', over: { slots: [224, 232, 240, 248], name: 'rain', rate: 13, reach: 3, a: .36, tail: .45 } });
+    /* evenly spaced columns, 72 pixels between the drops in each: 8 steps of 9 */
+    for (let i = 0; i < 58; i++) p.trail((i + .15 + p.r() * .7) * 7, -30 + p.r() * 9, -.9, 9, 0, 30, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
+    return p.finish({ id: 'konbini', ja: '店', kana: 'Mise', en: 'Corner konbini', season: 'summer', hour: 18.3, note: 'A corner shop in light summer rain. The store glows at every hour, and the wet ground carries its light. Each falling streak is eight colors taking turns.', over: { slots: [224, 232, 240, 248], name: 'rain', rate: 13, reach: 3, a: .36, tail: .45, front: (i, x, y) => y < yw && (i > 132 && i < 141 && x > 285 && x < 311 && y > 130 && y < 146 ? 192 : { 144: 192, 150: 192, 145: 200, 152: 200, 153: 200, 154: 200, 155: 200, 146: 208, 156: 208, 157: 208, 148: 216, 149: 216, 158: 216 }[i] || (i === 147 && y > g0 ? x > 327 ? 192 : 208 : 0)) } });
   }
 
   /* Chuo-dori from the crossing. Real sizes in metres: the avenue is 44 wide,
@@ -200,11 +200,13 @@
     const edge = x => Math.abs(x + .5 - VX) >= HALF * F0 / Z0 ? base : HY + Math.max(4, EYE * Math.abs(x + .5 - VX) / HALF), road = (x, y) => y >= edge(x);
     for (let y = HY + 3; y < H; y++) for (let x = 0; x < W; x++) { if (!road(x, y)) continue; const z = EYE * F0 / (y - HY + .5), m = Math.abs(x - VX) * z / F0; if (z > Z0 - 9 ? m > 16 : z > Z0 - 9) p.dot(x, y, 'stone', .5 + (hash(x >> 1, y, 3) - .5) * .12, .5); else p.dot(x, y, 'rock', .15 + (noise(x / 5, y / 1.5, 3) - .5) * .16, .8); }
     const curb = Math.round(gy(Z0 - 9)); for (let x = 0; x < W; x++) if (Math.abs(x - VX) > 16 * F0 / (Z0 - 9)) p.dot(x, curb, 'stone', .85, .3);
-    for (const [s, a, b] of [[-1, Z0, 500], [1, Z0, 500]]) for (let x = Math.round(sx(s * HALF, a)); s < 0 ? x < sx(-HALF, b) : x > sx(HALF, b); x -= s) { const e = Math.ceil(edge(x)), q = Math.abs(x - VX) / HALF; glow(x, e - 3.4 * q, 1, 3.4 * q, 'F'); glow(x, e - 5 * q, 1, 1.6 * q, 'KBY'[(Math.abs(x - VX) / 14 | 0) % 3]); }
     glow(4, 69, 22, 81, 2); glow(55, 73, 22, 77, 'B'); glow(83, 118, 18, 32, 5); glow(RX + 5, 92, 20, 58, 1); glow(RX + 30, 75, 16, 75, 'K'); glow(FX + 3, 90, 18, 60, 2);
-    p.water((x, y) => y > curb + 3 && fbm(x / 34, y / 6, 31) > .5 && .8, 'shimmer', 7);
-    p.gloss(edge, road, q => { const s = pen(q, 144), f = pen(q, 240), n = { K: pen(q, 152), B: pen(q, 216), Y: pen(q, 224) };
-      for (const [x, y, w, h, c] of lit) box(x, y, w, h, (a, b, i, j) => c === 'F' ? f(a, b, hash(a >> 2, 5, 7) > .75 ? 3 + (a >> 2) % 3 : (a + b) % 2 ? 0 : 4) : h > 30 && hash(a, 3, 6) < .22 ? 0 : n[c] ? n[c](a, b, j / 3) : s(a, b, c)); }, 2.5, .8, (i, t) => i === 240 || i === 244 ? (t > .3 ? 241 : i) : i);
+    /* The raised pavement is matt and only catches a little shop light. The road is
+       wet, so it alone reflects: a few thin streaks under the brightest signs. */
+    for (let y = base; y < curb; y++) for (let x = 0; x < W; x++) if (Math.abs(x - VX) > HALF * F0 / Z0) p.dot(x, y, 'stone', .78 - (y - base) * .07, .6);
+    p.water((x, y) => y > curb + 4 && fbm(x / 34, y / 6, 31) > .6 && .8, 'shimmer', 7);
+    p.gloss(edge, (x, y) => y > curb + 1, q => { const s = pen(q, 144), n = { K: pen(q, 152), B: pen(q, 216), Y: pen(q, 224) };
+      for (const [x, y, w, h, c] of lit) if (c !== 'F' && h > 30 && w > 5) { const m = w > 9 ? 6 : 1; box(x + m, y, w - m * 2, h, (a, b, i, j) => n[c] ? n[c](a, b, j / 3) : s(a, b, c)); } }, 2.1, .7);
     /* painted lines: lanes, stop line, zebra */
     for (let y = HY + 6; y < H; y++) { const z = EYE * F0 / (y - HY + .5); for (let x = 0; x < W; x++) { const m = (x + .5 - VX) * z / F0, wear = noise(x / 5, y / 1.3, 6) > .32; if (!wear) continue;
       if (z > 34 && z < 44 && Math.abs(m) < 16 && ((m + 60) % 1.9) < .95 || z > 47.5 && z < 49.5 && Math.abs(m) < 15.5) p.dot(x, y, 'stone', .95, .3);
