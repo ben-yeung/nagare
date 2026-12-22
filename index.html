@@ -22,8 +22,7 @@
     <div id="modes" role="group" aria-label="Mode"><button data-k="view">View</button><button data-k="paint">Paint</button></div>
     <div class="acts v"><button id="play">Pause</button><button id="xray" aria-pressed="false">Toggle Moving Colors</button><button id="blend" aria-pressed="true">Smooth fade</button><button id="full">Full screen</button><button id="edit" class="main">Edit this scene</button></div>
     <div class="acts p"><button id="undo">Undo</button><button id="redo">Redo</button><button id="mplay">Pause</button>
-      <label id="sizewrap">Size <input id="msize" type="range" min="1" max="24" value="5"><output id="msizeout">5</output></label>
-      <label id="stampwrap">Stamp <select id="mstamp"></select></label><button id="msave" class="main">Save</button></div>
+      <button id="msave" class="main">Save</button></div>
     <button id="bare" aria-pressed="false" title="Shortcut: \">Hide panels</button>
     </div>
   </header>
@@ -35,7 +34,8 @@
     <div id="stage" class="v"><canvas id="view" width="384" height="216" aria-label="Animated pixel-art scene. Click to aim the magnifier."></canvas></div>
     <div id="mscroll" class="p"><div id="mwrap"><canvas id="mview" width="384" height="216" tabindex="0" aria-label="Drawing canvas"></canvas><i id="ring"></i></div></div>
     <div class="foot v"><canvas id="strip" width="1376" height="192" aria-label="All 256 colors, live. Click one to see where it is used."></canvas><p id="slotinfo">This is every color in the picture. Point at a square to light it up above. Click to keep it lit.</p></div>
-    <div class="foot p"><p><span id="mhelp" aria-live="polite"></span> <span id="msg" role="status"></span></p>
+    <div id="stamps" class="p" role="group" aria-label="Stamp to place" hidden></div>
+    <div class="foot p"><label id="sizewrap">Size <input id="msize" type="range" min="1" max="24" value="5"><output id="msizeout">5</output></label><p><span id="mhelp" aria-live="polite"></span> <span id="msg" role="status"></span></p>
       <div id="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out">-</button><button id="zfit">Fit</button><button id="zin" aria-label="Zoom in">+</button></div></div>
   </div>
 

@@ -23,7 +23,14 @@ button.main{background:var(--acc);border-color:var(--acc);color:var(--on)}
 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-input[type=range]{accent-color:var(--acc);width:100%;height:var(--hit);margin:0}
+/* Square sliders: a flat groove and a block handle. The two engines need separate rules */
+input[type=range]{appearance:none;background:none;width:100%;height:var(--hit);margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--soft);border:2px solid var(--edge)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:22px;margin-top:-9px;background:var(--acc);border:2px solid var(--bg);outline:2px solid var(--ink);outline-offset:-1px;border-radius:0}
+input[type=range]::-moz-range-track{height:8px;background:var(--soft);border:2px solid var(--edge);box-sizing:border-box}
+input[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(--acc);border:2px solid var(--bg);outline:2px solid var(--ink);outline-offset:-1px;border-radius:0;box-sizing:border-box}
+input[type=range]:is(:hover,:active)::-webkit-slider-thumb{background:var(--ink)}
+input[type=range]:is(:hover,:active)::-moz-range-thumb{background:var(--ink)}
 input[type=color]{width:52px;height:var(--hit);padding:2px;border:2px solid var(--edge);background:var(--soft)}
 .row,.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
@@ -37,19 +44,30 @@ header{display:grid;gap:6px 10px;align-items:center;padding:7px 14px;border-bott
 /* One row with the buttons centred on the page when there is room, otherwise two rows */
 @media(min-width:1200px){header{grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr)}}
 #modes,#tabs{display:flex}#modes button+button,#tabs button+button{border-inline-start:0}
-.acts{display:contents}.acts label{display:flex;gap:8px;align-items:center}#msize{width:110px}#msizeout{width:1.6em}
-#mid{position:relative;display:grid;grid-template-rows:auto auto;background:var(--desk)}
+.acts{display:contents}#sizewrap{display:flex;flex:none;gap:8px;align-items:center}#msize{width:120px}#msizeout{width:3em;white-space:nowrap}
+#mid{position:relative;display:grid;grid-template-rows:auto auto auto;background:var(--desk)}
 #stage,#mscroll{aspect-ratio:16/9;width:100%}
 #stage{container-type:size;display:grid;place-items:center}
 #view{width:min(100cqw,177.777cqh);cursor:crosshair}
 #stage:fullscreen{background:#07091a}
 #mscroll{overflow:auto;display:grid;place-content:safe center}
 #mwrap{position:relative}#mview{touch-action:none;cursor:crosshair;outline-offset:-3px}
-#mwrap[data-pan] canvas{cursor:grab}
+#mwrap[data-pan] canvas{cursor:grab}#mwrap[data-grab] canvas{cursor:move}#mwrap[data-zoom] canvas{cursor:zoom-in}
 #ring{position:absolute;display:none;border-radius:50%;pointer-events:none;border:1px solid #fff;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #0008}
 .foot{background:var(--bg);border-top:2px solid var(--edge);padding:8px 14px}
-.foot p{margin:0;max-width:none}.foot.p{display:flex;gap:16px;align-items:center;justify-content:space-between}#msg{color:var(--acc)}
+.foot p{margin:0;max-width:none}.foot.p{display:flex;gap:16px;align-items:center;justify-content:space-between}.foot.p p{flex:1}#msg{color:var(--acc)}
 #strip{display:block;width:100%;height:auto;cursor:pointer;margin-bottom:6px;image-rendering:auto}
+/* Stamp tray, right under the picture while the Stamp tool is on. Every stamp always shows:
+   one row when there is room, else two rows of six. Phones drop the names, and the help line has it */
+#mid{container-type:inline-size}
+#stamps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 14px;background:var(--bg);border-top:2px solid var(--edge)}#stamps[hidden]{display:none}
+#stamps button{display:grid;place-items:center;gap:3px;padding:4px 0;min-height:0;font-size:13px;line-height:1.15;white-space:nowrap}
+#stamps canvas{width:72px;max-width:100%;aspect-ratio:36/26}
+@container(min-width:910px){#stamps{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@container(max-width:539px){#stamps button{padding:2px}#stamps span{display:none}.foot.p{gap:4px 10px;flex-wrap:wrap}#sizewrap{flex:1}#msize{flex:1;width:60px}.foot.p p{order:1;flex:1 0 100%;font-size:14px;line-height:1.4}#zfit{min-width:4.2em}#zoom button{padding-inline:9px}}
+/* Short windows: smaller pictures, so two rows leave space for the drawing */
+@media(max-height:700px) and (orientation:landscape){#stamps canvas{width:54px}#stamps button{padding:2px 0;gap:1px}}
+@media(max-height:500px) and (orientation:landscape){#stamps{gap:2px;padding:4px 6px}#stamps canvas{width:36px}.foot.p{padding-block:4px}}
 #zoom{display:flex;flex:none}#zfit{min-width:5.2em;border-inline:0}
 #bare{display:none}
 .rail{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-bottom:2px solid var(--edge)}
@@ -79,7 +97,7 @@ textarea{width:100%;display:block;margin-block:8px}summary{cursor:pointer;paddin
   .rail{flex-direction:column;overflow:hidden auto;border-bottom:0;border-inline-end:2px solid var(--edge);padding:8px}
   #scenes{width:clamp(110px,12vw,190px)}#scenes button{flex:none}
   #tools{width:88px;gap:4px}#tools button{flex:none;width:100%}
-  #mid{grid-template-rows:minmax(0,1fr) auto}
+  #mid{grid-template-rows:minmax(0,1fr) auto auto}
   #stage,#mscroll{aspect-ratio:auto;height:100%}
   aside{overflow:hidden auto;border-inline-start:2px solid var(--edge)}
   #bare{display:block}
@@ -96,9 +114,11 @@ textarea{width:100%;display:block;margin-block:8px}summary{cursor:pointer;paddin
   #studio[data-bare]>#mid{grid-area:2/1/3/-1!important}
 }
 @media(min-width:900px) and (max-height:760px){#tools button{padding:4px 2px 3px}#tools svg{width:18px;height:18px}}
+@media(min-width:900px) and (max-height:660px){#tools{gap:2px}#tools button{padding:1px 2px;gap:2px}}
 /* Stacked: picture first, then tools. When tall, it stays in sight while you paint */
 @media(max-width:699px),(max-width:899px) and (orientation:portrait){header{order:-2}#brand{justify-content:space-between}#mid{order:-1}.rail{border-top:2px solid var(--edge)}}
-@media(max-width:899px) and (orientation:portrait){#studio[data-mode=paint] #mid{position:sticky;top:0;z-index:2}#tools{flex-wrap:wrap}}
+@media(max-width:899px) and (orientation:portrait){#studio[data-mode=paint] #mid{position:sticky;top:0;z-index:2}#tools{display:grid;grid-template-columns:repeat(10,minmax(0,1fr))}#tools button{font-size:13px}}
+@media(max-width:560px) and (orientation:portrait){#tools{grid-template-columns:repeat(5,minmax(0,1fr))}#tools button{font-size:12px}}
 
 .tint{background:var(--soft)}
 #how .wrap{padding-block:56px}
@@ -118,3 +138,4 @@ footer .wrap{padding-block:32px}footer p{max-width:none}footer p+p{margin:0}
 @media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}#scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lens{grid-template-columns:minmax(0,1fr)}#ranges div{grid-template-columns:5em minmax(0,1fr) 6.5em;gap:8px}h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 #own{margin-block-start:8px}
+@media(max-width:430px){#bar{gap:4px}#modes{margin:0}#bar button{font-size:14px;padding-inline:6px}}

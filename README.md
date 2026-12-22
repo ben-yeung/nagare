@@ -7,7 +7,7 @@ Japanese pixel-art scenes that move by 8-bit color cycling. The pixels never cha
 ## What's in it
 
 - **Gallery**: nine original scenes, each with a day-long light cycle, four seasons and four single-ink palettes (indigo, ink wash, matcha and strict grayscale).
-- **Paint**: the same workspace with docked tools, zoom and pan. Paint with flow, waterfall, water, ripple and stamp tools, edit the 256 colors and how they move, then save or share the scene as a JSON file.
+- **Paint**: the same workspace with docked tools, zoom and pan. Paint with flow, waterfall, water, ripple and stamp tools, pick up placed stamps with the hand, edit the 256 colors and how they move, then save or share the scene as a JSON file.
 - **How it works**: a plain-language explainer with a live magnifier, based on the papers below.
 
 ### Paint shortcuts

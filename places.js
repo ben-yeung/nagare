@@ -298,9 +298,6 @@
     for (const [x, y, a, w] of wood) for (let d = -w / 2; d <= w / 2; d += .5) p.dot(x - Math.sin(a) * d, y + Math.cos(a) * d, 'wood', .5 - d / (w + 1) * .7 + (hash(x | 0, y | 0, 4) - .5) * .2, .4);
     for (const [x, y, r] of tufts) if (p.r() < .8) p.blob(x + (p.r() - .5) * 5, y - 1 + (p.r() - .5) * 4, r * .8, r * .58, 'bloom', .2, 1, 2, 1);
     const bough = p.px.map((v, i) => v !== before[i] ? 1 : 0);
-    /* wind: some lit blossom sits in a range that hands a highlight along, tip by tip */
-    p.signs.push({ lo: 168, name: 'wind in the leaves', rate: 3.5, like: 'bloom', wave: [.5, .56, .66, .8, 1, .82, .66, .56] });
-    for (let y = 0; y < 118; y++) for (let x = 0; x < 160; x++) { const v = p.at(x, y); if (bough[y * W + x] && v >= 84 && v < 91 && noise(x / 5, y / 4, 17) > .5) p.set(x, y, 168 + (Math.floor(x * .32 + y * .2 + noise(x / 9, y / 9, 8) * 5) & 7)); }
     /* Petals leave from the tree's own outline. Walk it from the wall to the outermost leaf and let
        one go every few pixels from each underside with open sky below, the middle sprays as well as
        the lowest, so they fill the sky between the leaves and Fuji. They
