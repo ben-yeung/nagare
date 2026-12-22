@@ -4,10 +4,12 @@ const N = Nagare, { W, H } = N, $ = id => document.getElementById(id);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('nagare.' + k)); return v ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nagare.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 N.store = store;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SPECIAL = ['ai', 'sumi', 'matcha'], TIMES = { dawn: 6.5, noon: 12, dusk: 18, night: 22 };
-const st = { scene: 'taki', hour: 9.5, special: null, season: 'autumn', speed: 1, blend: true, play: !calm, xray: false, day: false, slot: -1, lens: null };
-const LENS = { taki: [212, 112], umi: [262, 176], yokocho: [285, 184], yuki: [196, 188], konbini: [342, 140], akiba: [200, 148], nara: [176, 182] }, LW = 24, LH = 14;
-let scene, base, themeId, cycles, clock = 40, hover = -1, point = -1;
+const SPECIAL = ['ai', 'sumi', 'matcha', 'mono'], TIMES = { dawn: 6.5, noon: 12, dusk: 18, night: 22 };
+/* Each scene opens in its own light until someone picks one. A picked palette or
+   time (light) and a picked season then stay on for every scene */
+const st = { light: false, year: false, scene: 'taki', hour: 9.5, special: null, season: 'autumn', speed: 1, blend: true, play: !calm, xray: false, day: false, slot: -1, lens: null };
+const LENS = { taki: [212, 112], umi: [262, 176], yokocho: [285, 184], yuki: [196, 188], konbini: [342, 140], lawson: [318, 92], akiba: [200, 148], nara: [176, 182], niwa: [214, 148] }, LW = 24, LH = 14;
+let stale = true, scene, base, themeId, cycles, clock = 40, hover = -1, point = -1;
 const pal = new Float32Array(768), lut = new Uint32Array(256);
 const view = $('view').getContext('2d'), img = view.createImageData(W, H);
 const paint = N.paint = (ctx, im, px, p) => { N.blit(px, p, im, lut); ctx.putImageData(im, 0, 0); };
@@ -48,13 +50,15 @@ function relight() {
   for (const b of $('seasons').children) b.setAttribute('aria-pressed', b.dataset.k === st.season);
   const h = Math.floor(st.hour) % 24, m = Math.floor(st.hour % 1 * 60);
   $('hour').value = st.hour; $('hourout').textContent = st.special ? 'not used by this palette' : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  $('own').hidden = !(st.light || st.year); stale = true;
   $('speedout').textContent = st.speed + 'x'; $('speed').value = st.speed;
 }
 /* Keep the chosen scene visible in the picker without moving the page */
 function reveal() { const r = $('scenes'), b = r.querySelector('[aria-pressed=true]'); if (!b) return; const a = r.getBoundingClientRect(), c = b.getBoundingClientRect(); r.scrollTop += Math.min(0, c.top - a.top - 8) || Math.max(0, c.bottom - a.bottom + 8); r.scrollLeft += Math.min(0, c.left - a.left - 8) || Math.max(0, c.right - a.right + 8); }
+function own() { if (!st.year) st.season = scene.season; if (!st.light) { st.hour = scene.hour; st.special = null; } }
 function show(id, keep) {
   scene = N.scene(id); st.scene = id; cycles = N.sceneCycles(scene).filter(c => c.rate); st.slot = -1;
-  if (!keep) { st.season = scene.season; if (!st.special) st.hour = scene.hour; }
+  if (!keep) own();
   st.lens = st.lens && keep ? st.lens : LENS[id];
   $('sname').innerHTML = `<span lang="ja">${scene.ja}</span> ${scene.en}`; $('snote').textContent = scene.note;
   for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.k === id);
@@ -62,15 +66,17 @@ function show(id, keep) {
   $('ranges').innerHTML = cycles.map(c => `<div><span>${c.name[0].toUpperCase() + c.name.slice(1)}</span><canvas width="${c.n}" height="1" data-lo="${c.lo}" data-n="${c.n}"></canvas><span>${c.rate.toFixed(1)} steps/s</span></div>`).join('');
   relight(); save(); wake();
 }
-const save = () => store.set('view', { scene: st.scene, hour: st.hour, special: st.special, season: st.season, speed: st.speed, blend: st.blend });
+const save = () => store.set('view', { scene: st.scene, hour: st.hour, special: st.special, season: st.season, speed: st.speed, blend: st.blend, light: st.light, year: st.year });
 
 /* Static set-up */
 $('scenes').innerHTML = N.ORDER.map(k => `<button data-k="${k}"><canvas width="${W}" height="${H}"></canvas><span></span></button>`).join('');
 $('themes').innerHTML = Object.entries(N.THEMES).map(([k, t]) => { const p = N.basePalette(k, 'autumn'); return `<button data-k="${k}"><i>${[4, 14, 95, 170].map(i => `<b style="background:${rgb(p, i)}"></b>`).join('')}</i><span lang="ja">${t.ja}</span> ${t.en}</button>`; }).join('');
 $('seasons').innerHTML = Object.entries(N.SEASONS).map(([k, s]) => `<button data-k="${k}"><span lang="ja">${s.ja}</span> ${s.en}</button>`).join('');
-const thumbs = [...$('scenes').children].map(b => { const s = N.scene(b.dataset.k), c = b.firstChild.getContext('2d'); b.lastChild.innerHTML = `<span lang="ja" style="display:inline">${s.ja}</span> ${s.en}`; return { s, c, im: c.createImageData(W, H), base: N.paletteAt(s.hour, s.season, s.overlays).base, cy: N.sceneCycles(s) }; });
+const thumbs = [...$('scenes').children].map(b => { const s = N.scene(b.dataset.k), c = b.firstChild.getContext('2d'); b.lastChild.innerHTML = `<span lang="ja" style="display:inline">${s.ja}</span> ${s.en}`; return { s, c, im: c.createImageData(W, H), cy: N.sceneCycles(s) }; });
 const tp = new Float32Array(768);
-function drawThumbs() { for (const t of thumbs) { N.cycle(t.base, t.cy, clock, true, tp); paint(t.c, t.im, t.s.px, tp); } }
+/* The picker shows each scene the way it will open */
+function drawThumbs() { if (stale) { stale = false; for (const t of thumbs) t.base = palette(t.s, st.light ? st.hour : t.s.hour, st.light ? st.special : null, st.year ? st.season : t.s.season).base; }
+  for (const t of thumbs) { N.cycle(t.base, t.cy, clock, true, tp); paint(t.c, t.im, t.s.px, tp); } }
 
 /* Slot view: still slots grey, moving ranges in flat test colors */
 const HUES = [[255, 92, 92], [70, 160, 255], [70, 214, 150], [255, 196, 60], [210, 120, 255], [255, 140, 200], [120, 230, 240], [180, 220, 70], [255, 150, 80], [150, 150, 255], [240, 240, 120]];
@@ -141,16 +147,17 @@ const setPlay = v => { st.play = v; $('play').textContent = v ? 'Pause' : 'Play'
 group('modes', mode); click('bare', () => bare());
 addEventListener('keydown', e => { if (e.key === '\\' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); bare(); } });
 group('scenes', k => { show(k); history.replaceState(null, '', '#' + k); });
-group('themes', k => { if (SPECIAL.includes(k)) { st.special = k; if (st.day) { st.day = false; toggled('day', 'day'); } } else { st.special = null; st.hour = TIMES[k]; } relight(); save(); wake(); });
-group('seasons', k => { st.season = k; relight(); save(); wake(); });
+group('themes', k => { st.light = true; if (SPECIAL.includes(k)) { st.special = k; if (st.day) { st.day = false; toggled('day', 'day'); } } else { st.special = null; st.hour = TIMES[k]; } relight(); save(); wake(); });
+group('seasons', k => { st.year = true; st.season = k; relight(); save(); wake(); });
 click('play', () => setPlay(!st.play)); click('xray', () => { st.xray = !st.xray; toggled('xray', 'xray'); }); click('blend', () => { st.blend = !st.blend; toggled('blend', 'blend'); save(); });
-click('day', () => { st.day = !st.day; st.special = null; relight(); toggled('day', 'day'); });
+click('day', () => { st.day = !st.day; st.light = true; st.special = null; relight(); save(); toggled('day', 'day'); });
 click('full', () => { const p = $('stage').requestFullscreen?.(); if (p) p.catch(() => { $('slotinfo').textContent = 'Full screen is blocked here.'; }); else $('slotinfo').textContent = 'This browser has no full screen for pages.'; });
 const step = d => { setPlay(false); clock = (Math.round(clock * 2) + d) / 2 + 1e-6; wake(); };
 /* Autoplay is lit while the loop runs. Stepping pauses it, pressing it resumes */
 click('auto', () => { if (!st.play && !st.speed) { st.speed = 1; relight(); save(); } setPlay(!st.play); });
 click('back', () => step(-1)); click('fwd', () => step(1));
-$('hour').addEventListener('input', e => { st.special = null; st.hour = +e.target.value; relight(); save(); wake(); });
+click('own', () => { st.light = st.year = false; if (st.day) { st.day = false; toggled('day', 'day'); } own(); relight(); save(); wake(); });
+$('hour').addEventListener('input', e => { st.light = true; st.special = null; st.hour = +e.target.value; relight(); save(); wake(); });
 $('speed').addEventListener('input', e => { st.speed = +e.target.value; relight(); save(); wake(); });
 click('edit', () => { N.loadScene(st.scene, base); mode('paint'); });
 const where = (e, c, w, h) => { const r = c.getBoundingClientRect(); return [N.cl(Math.floor((e.clientX - r.left) / r.width * w), 0, w - 1), N.cl(Math.floor((e.clientY - r.top) / r.height * h), 0, h - 1)]; };
@@ -167,7 +174,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h =
 
 /* Boot from the link, then the last visit */
 const old = store.get('view', null), h0 = location.hash.slice(1);
-if (old && N.SCENES[old.scene] && N.SEASONS[old.season] && isFinite(old.hour)) Object.assign(st, { scene: old.scene, season: old.season, hour: N.cl(+old.hour, 0, 24), special: SPECIAL.includes(old.special) ? old.special : null, speed: N.cl(+old.speed, -2, 4) || 0, blend: old.blend !== false });
+if (old && N.SCENES[old.scene] && N.SEASONS[old.season] && isFinite(old.hour)) Object.assign(st, { scene: old.scene, season: old.season, hour: N.cl(+old.hour, 0, 24), special: SPECIAL.includes(old.special) ? old.special : null, speed: N.cl(+old.speed, -2, 4) || 0, blend: old.blend !== false, light: old.light === true, year: old.year === true });
 const linked = N.SCENES[h0] && h0 !== st.scene;
 $('blend').setAttribute('aria-pressed', st.blend); setPlay(st.play);
 show(linked ? h0 : st.scene, !linked);

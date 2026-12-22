@@ -2,11 +2,11 @@
 
 Japanese pixel-art scenes that move by 8-bit color cycling. The pixels never change. Only the palette does.
 
-![Six of the scenes: shrine falls, the gate in the tide, the corner konbini in light rain, Akihabara at night, Nara deer at dawn, and the snow village](preview.png)
+![All nine scenes: shrine falls, the gate in the tide, rain on the lane, the snow village, the corner konbini in light rain, the Lawson under Mount Fuji, Akihabara at night, Nara deer at dawn, and a raked bonsai garden](preview.png)
 
 ## What's in it
 
-- **Gallery**: seven original scenes, each with a day-long light cycle, four seasons and three print-style palettes.
+- **Gallery**: nine original scenes, each with a day-long light cycle, four seasons and four single-ink palettes (indigo, ink wash, matcha and strict grayscale).
 - **Paint**: the same workspace with docked tools, zoom and pan. Paint with flow, waterfall, water, ripple and stamp tools, edit the 256 colors and how they move, then save or share the scene as a JSON file.
 - **How it works**: a plain-language explainer with a live magnifier, based on the papers below.
 
@@ -37,7 +37,7 @@ python3 -m http.server 4178
 | `engine.js` | Palette layout, themes, seasons, and the cycling itself |
 | `painter.js` | Brushes that write palette slots: rock, foliage, water, reflections, falling petals |
 | `scenes.js` | Falls, sea gate, rainy lane, snow village |
-| `places.js` | Konbini, Akihabara, Nara deer |
+| `places.js` | Konbini, Lawson under Fuji, Akihabara, Nara deer, bonsai garden |
 | `viewer.js` | Viewing mode and explainer |
 | `maker.js` | Scene editor |
 | `portrait.js` | Original pixel portrait of Einstein, painted by code |
@@ -54,4 +54,4 @@ To add a scene, write a function in `scenes.js` that paints with `Pic` and retur
 
 ## Credit
 
-Inspired by the color-cycling paintings of Mark J. Ferrari, including *Jungle Waterfalls* and the *Living Worlds* series, and by Joseph Huckaby's [Canvas Cycle](http://www.effectgames.com/demos/canvascycle/). The scenes here are original, and this project isn't affiliated with either artist.
+Inspired by the color-cycling paintings of Mark J. Ferrari, including *Jungle Waterfalls* and the *Living Worlds* series, and by Joseph Huckaby's [Canvas Cycle](http://www.effectgames.com/demos/canvascycle/). The scenes here are original, and this project isn't affiliated with either artist. The Lawson scene is a hand-coded pixel tribute to a well-known view in Fujikawaguchiko. Lawson's name and shop design belong to Lawson, Inc., which has no connection to this project.

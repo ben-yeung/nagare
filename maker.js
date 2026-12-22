@@ -43,7 +43,7 @@ function pack(s) { let o = ''; for (let i = 0; i < ZZ;) { let n = 1; while (n < 
 function unpack(t) {
   const d = JSON.parse(t); if (d.nagare !== 1 || d.w !== W || d.h !== H || !/^[0-9a-f]{1536}$/.test(d.colors) || !Array.isArray(d.cycles)) throw 0;
   const b = atob(d.px), px = new Uint8Array(ZZ); let i = 0; for (let j = 0; j + 1 < b.length; j += 2) { const n = b.charCodeAt(j); if (!n || i + n > ZZ) throw 0; px.fill(b.charCodeAt(j + 1), i, i += n); } if (i !== ZZ) throw 0;
-  const cycles = d.cycles.slice(0, 32).map(c => { const lo = c.lo | 0, n = c.n | 0; if (lo < 0 || n < 2 || lo + n > 256) throw 0; return { name: String(c.name).slice(0, 24), lo, n, rate: cl(+c.rate || 0, 0, 30), rev: !!c.rev, ...(n === 8 && Array.isArray(c.sign) && c.sign.length === 8 && c.sign.every(h => /^#[0-9a-f]{6}$/.test(h)) ? { sign: c.sign } : {}) }; });
+  const cycles = d.cycles.slice(0, 32).map(c => { const lo = c.lo | 0, n = c.n | 0; if (lo < 0 || n < 2 || lo + n > 256) throw 0; return { name: String(c.name).slice(0, 24), lo, n, rate: cl(+c.rate || 0, 0, 30), rev: !!c.rev, ...(c.quiet ? { quiet: c.quiet === 'windows' ? 'windows' : true } : {}), ...(n === 8 && Array.isArray(c.sign) && c.sign.length === 8 && c.sign.every(h => /^#[0-9a-f]{6}$/.test(h)) ? { sign: c.sign, ...(c.day ? { day: true } : {}), ...(Array.isArray(c.seal) ? { seal: c.seal.map(Number) } : {}) } : n === 8 && SLOT[c.like] && SLOT[c.like][0] < N.STATIC_END ? { like: c.like, ...(c.ink && SLOT[c.like] ? { ink: true } : {}) } : {}) }; });
   return { name: String(d.name || 'My scene').slice(0, 40), px, base: Float32Array.from({ length: 768 }, (_, k) => parseInt(d.colors.substr(k * 2, 2), 16)), cycles };
 }
 /* Undo holds whole scenes. They are small. */
@@ -150,7 +150,7 @@ $('mtheme').innerHTML = '<option value="">a palette</option>' + Object.entries(N
 $('mfrom').addEventListener('change', e => { if (e.target.value) N.loadScene(e.target.value); e.target.value = ''; });
 $('mtheme').addEventListener('change', e => { const [t, s] = e.target.value.split(':'); if (!t) return; mark();
   /* Flake slots copy whatever still slot they were painted over, so find it again by color */
-  const old = m.base, over = m.cycles.filter(c => c.sign || c.lo >= 216 && c.n === 8).map(c => { if (c.sign) return { lo: c.lo, sign: c.sign }; let base = 0, d = 1e9; for (let i = 0; i < N.STATIC_END; i++) { const q = [0, 1, 2].reduce((v, k) => v + Math.abs(old[i * 3 + k] - old[(c.lo + 3) * 3 + k]), 0); if (q < d) d = q, base = i; } return { base, lo: c.lo, a: .8, tail: /rain/.test(c.name) ? .5 : 0 }; });
+  const old = m.base, over = m.cycles.filter(c => c.like || c.sign || c.lo >= 216 && c.n === 8).map(c => { if (c.like) return { lo: c.lo, like: c.like, ink: c.ink }; if (c.sign) return { lo: c.lo, sign: c.sign, day: c.day, seal: c.seal, quiet: c.quiet }; let base = 0, d = 1e9; for (let i = 0; i < N.STATIC_END; i++) { const q = [0, 1, 2].reduce((v, k) => v + Math.abs(old[i * 3 + k] - old[(c.lo + 3) * 3 + k]), 0); if (q < d) d = q, base = i; } return { base, lo: c.lo, quiet: c.quiet, a: .8, tail: /rain/.test(c.name) ? .5 : 0 }; });
   m.base = N.basePalette(t, s, over); e.target.value = ''; colorUI(); changed(); });
 click('mland', () => { open(land(Math.random() * 1e6 | 0)); say('New landscape. Undo brings back the last one.'); }); click('mblank', () => { open(land(1, true)); say('Blank sky ready. Try Water, then a stamp.'); });
 click('undo', () => travel(undo, redo)); click('redo', () => travel(redo, undo));

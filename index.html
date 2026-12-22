@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nagare color cycling</title>
-<meta name="claude:search" content="An animated gallery of original Japanese pixel-art scenes: a shrine waterfall, a gate in the sea by Fuji, a rainy noodle lane, a snow village, a corner konbini, neon Akihabara and the deer of Nara. All motion comes from 8-bit palette color cycling, like classic canvas cycle and Living Worlds pictures. Change the time of day, season and palette, magnify the slots, or switch to Paint, a docked studio with tools, palette cycles and zoom, to make your own flowing scene.">
+<meta name="claude:search" content="An animated gallery of original Japanese pixel-art scenes: a shrine waterfall, a gate in the sea by Fuji, a rainy noodle lane, a snow village, a corner konbini, the Lawson under Mount Fuji, neon Akihabara, the deer of Nara and a raked bonsai garden. All motion comes from 8-bit palette color cycling, like classic canvas cycle and Living Worlds pictures. Change the time of day, season and palette, magnify the slots, or switch to Paint, a docked studio with tools, palette cycles and zoom, to make your own flowing scene.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Japanese pixel-art scenes that move by 8-bit color cycling. The pixels never change, only the palette does. Paint your own too.">
 <meta name="theme-color" content="#241748">
@@ -43,7 +43,7 @@
     <h2 id="sname"></h2><p id="snote"></p>
     <h3>Palette</h3><div id="themes" class="chips" role="group" aria-label="Palette"></div>
     <h3>Season</h3><div id="seasons" class="chips" role="group" aria-label="Season"></div>
-    <label for="hour">Time <output id="hourout"></output></label><input id="hour" type="range" min="0" max="24" step="0.05"><button id="day" aria-pressed="false">Let the day pass</button>
+    <label for="hour">Time <output id="hourout"></output></label><input id="hour" type="range" min="0" max="24" step="0.05"><button id="day" aria-pressed="false">Let the day pass</button><button id="own" hidden>Use each scene's own light</button>
     <label for="speed">Water speed <output id="speedout"></output></label><input id="speed" type="range" min="-2" max="4" step="0.25" value="1"><p class="hint">Below zero, everything flows uphill.</p>
   </aside>
 

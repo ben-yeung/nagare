@@ -70,6 +70,9 @@
     matcha: { ja: '抹茶', en: 'Matcha', ui: ['#1d3212', '#e6f2b4', '#bcd954'], map: S('#14260e #2c4c1a #55782a #8fae3c #c4d668 #ecf4b0'),
       sky: S('#55782a #8fae3c #b4ca58 #d2e080 #ecf4b0'), far: S('#6c8c30 #8fae3c #aac250'), mid: S('#20380f #2c4c1a #55782a'),
       water: S('#2c4c1a #55782a #b4ca58 #f4fac4'), mist: S('#8fae3c #dcea94'), glow: S('#55782a #c4d668 #fbffd8'), orb: '#f6fcc8', drop: '#f4fac4' },
+    mono: { ja: '白黒', en: 'Grayscale', ui: ['#e9e9e9', '#141414', '#505050'], map: S('#060606 #2a2a2a #5c5c5c #989898 #cfcfcf #fafafa'),
+      sky: S('#7c7c7c #9c9c9c #b8b8b8 #d2d2d2 #e6e6e6'), far: S('#8a8a8a #a2a2a2 #bababa'), mid: S('#262626 #484848 #6e6e6e'),
+      water: S('#262626 #626262 #b4b4b4 #ffffff'), mist: S('#a8a8a8 #ececec'), glow: S('#505050 #c4c4c4 #ffffff'), orb: '#ffffff', drop: '#ffffff' },
   };
   /* Hour of day -> theme, blended between neighbours */
   const HOURS = [[0, 'night'], [4.5, 'night'], [6.5, 'dawn'], [9.5, 'noon'], [15, 'noon'], [18, 'dusk'], [20.5, 'night'], [24, 'night']];
@@ -98,19 +101,27 @@
     };
     const run = (name, f) => { const [lo, n] = SLOT[name]; for (let i = 0; i < n; i++) put(lo + i, f(n > 1 ? i / (n - 1) : 0, i)); };
     put(0, T.map ? T.map[0] : lit([10, 8, 16]));
-    for (const k of ['sky', 'far', 'mid', 'glow']) run(k, t => grad(T[k], t));
+    /* Lamplight carries the red of an ink wash too, unless the scene asks for quiet
+       lamps, or for quiet windows only, which leaves the lanterns red */
+    const hush = T.red && ((overlays || []).find(o => o.quiet) || {}).quiet, pale = S('#4a4742 #aaa598 #f6f2e6');
+    const lamp = hush && hush !== 'windows' ? pale : T.glow;
+    for (const k of ['sky', 'far', 'mid']) run(k, t => grad(T[k], t)); run('glow', t => grad(hush ? pale : lamp, t));
     for (const k in ALBEDO) { const a = k === 'leaf' && Z.leaf || ALBEDO[k]; run(k, t => lit(grad(a, t), k)); }
     run('bloom', t => lit(grad(Z.bloom, t)));
     const orb = hex(T.orb);
     run('orb', (t, i) => mix(orb, T.sky[3], .1 - i * .05));
     for (const k of ['fall', 'river', 'shimmer']) run(k, (t, i) => grad(T.water, PATTERN[k][i]));
     run('mist', (t, i) => grad(T.mist, PATTERN.mist[i]));
-    run('flame', (t, i) => grad(T.glow, PATTERN.flame[i]));
-    run('glint', (t, i) => mix(T.water[0], grad(T.glow, .62 + PATTERN.glint[i] * .38), PATTERN.glint[i] * .9 + .06));
+    run('flame', (t, i) => grad(lamp, PATTERN.flame[i]));
+    run('glint', (t, i) => mix(T.water[0], grad(lamp, .62 + PATTERN.glint[i] * .38), PATTERN.glint[i] * .9 + .06));
     const drop = hex(T.drop);
     /* Signs bring their own eight colours. They glow, so the hour barely dims them */
     const sign = h => { const c = hex(h); return T.map ? grad(T.map, .08 + lum(c) * .9) : themeId === 'noon' ? mix(c, [205, 222, 226], .16) : themeId === 'dawn' ? mix(c, [255, 190, 180], .1) : c; };
-    for (const o of overlays || []) if (o.sign) o.sign.forEach((h, i) => put(o.lo + i, sign(h)));
+    /* Ink wash is black with one red, like a painter's seal. A scene picks what earns it:
+       "seal" lists sign colours, and a "like" range copies a ramp everywhere else */
+    const seal = t => grad(ALBEDO.red, t);
+    for (const o of overlays || []) if (o.like) { const [lo, n] = SLOT[o.like]; for (let i = 0; i < 8; i++) put(o.lo + i, T.red ? o.ink ? grad(T.map, lum(grad(ALBEDO[o.like], i / 7))) : seal(.1 + i / 7 * .85) : get(lo + Math.round(i / 7 * (n - 1)))); }
+    else if (o.sign) o.sign.forEach((h, i) => put(o.lo + i, T.red && o.seal && o.seal.includes(i) ? seal(.3 + lum(hex(h)) * .75) : o.day ? lit(hex(h)) : sign(h))); /* day: takes the light of the hour, like paint */
     else for (let i = 0; i < 8; i++) {
       const b = get(o.base), d = o.ink ? get(o.ink) : drop;
       put(o.lo + i, i === 0 ? mix(b, d, o.a) : i === 7 && o.tail ? mix(b, d, o.a * o.tail) : b);
@@ -150,7 +161,7 @@
       let any = false; for (let i = lo; i < lo + n; i++) any = any || used[i];
       if (any) list.push({ name: k, lo, n, rate: RATE[k] * (scene.rates && scene.rates[k] || 1) });
     }
-    scene.overlays.forEach((o, i) => list.push(o.sign ? { name: o.name, lo: o.lo, n: 8, rate: o.rate, sign: o.sign } : { name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate }));
+    scene.overlays.forEach((o, i) => list.push(o.like ? { name: o.name, lo: o.lo, n: 8, rate: 0, like: o.like, ink: o.ink } : o.sign ? { name: o.name, lo: o.lo, n: 8, rate: o.rate, sign: o.sign, day: o.day, seal: o.seal, quiet: o.quiet } : { name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate, quiet: o.quiet }));
     return list;
   }
   /* Draw indexes through the palette into an ImageData */

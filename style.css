@@ -108,3 +108,4 @@ textarea{width:100%;display:block;margin-block:8px}summary{cursor:pointer;paddin
 footer .wrap{padding-block:32px}footer p{max-width:none}footer p+p{margin:0}
 @media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}#scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lens{grid-template-columns:minmax(0,1fr)}#ranges div{grid-template-columns:5em minmax(0,1fr) 6.5em;gap:8px}h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#own{margin-block-start:8px}

@@ -1,4 +1,5 @@
-/* Three more places: a corner konbini, Akihabara and the deer of Nara.
+/* Five more places: a corner konbini, the Lawson under Fuji, Akihabara,
+   the deer of Nara and a bonsai garden.
    The city scenes add "signs": eight-slot ranges with their own colours. */
 (function (G) {
   const N = G.Nagare, { W, H, Pic, noise, fbm, hash, cl } = N;
@@ -26,10 +27,10 @@
   function konbini() {
     const p = new Pic(63), yw = 170, L = 14, R = 322;
     p.signs = [
-      { lo: 144, name: 'store', rate: 0, sign: ['#fbfeff', '#e3efe9', '#12a45a', '#1467c4', '#ff7d4a', '#e23c50', '#ffd451', '#23424e'] },
+      { lo: 144, name: 'store', rate: 0, seal: [4, 5], sign: ['#fbfeff', '#e3efe9', '#12a45a', '#1467c4', '#ff7d4a', '#e23c50', '#ffd451', '#23424e'] },
       { lo: 152, name: 'shelves', rate: 0, sign: ['#c3d3cf', '#93a9aa', '#5d7780', '#fff1c9', '#7cc274', '#6fb0e4', '#f2a0ae', '#3a5a66'] },
       /* rain in front of the shop: one range for each colour it crosses */
-      ...[[192, '#fbfeff', '#a3bac6'], [200, '#e3efe9', '#93acb8'], [208, '#12a45a', '#8fd0b4'], [216, '#e23c50', '#f0a4ae']].map(([lo, c, d]) => ({ lo, name: 'rain on the shop', rate: 13, sign: [d, c, c, c, c, c, c, d] })),
+      ...[[192, '#fbfeff', '#a3bac6'], [200, '#e3efe9', '#93acb8'], [208, '#12a45a', '#8fd0b4'], [216, '#e23c50', '#f0a4ae']].map(([lo, c, d]) => ({ lo, name: 'rain on the shop', rate: 13, seal: lo === 216 ? [1, 2, 3, 4, 5, 6] : undefined, sign: [d, c, c, c, c, c, c, d] })),
     ];
     const A = pen(p, 144), B = pen(p, 152), put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]);
     const good = (x, y, s) => { const h = hash(x, y, s); return h < .14 ? [0, 5] : h < .28 ? [0, 6] : h < .38 ? [0, 2] : h < .48 ? [0, 3] : h < .58 ? [0, 4] : h < .7 ? [1, 4] : h < .82 ? [1, 5] : h < .92 ? [1, 6] : [0, 0]; };
@@ -124,7 +125,165 @@
     for (let i = 0; i < 26; i++) { const y = yw + 7 + p.r() * (H - yw - 9), r = 3.5 + (y - yw) * .1, x = p.r() * W; for (let v = -r * .4; v <= r * .4; v++) for (let u = -r; u <= r; u++) { const d = Math.hypot(u, v / .4); const at = Math.round(y + v) * W + Math.round(x + u); if (d <= r && !(p.px[at] >= 133 && p.px[at] < 141) && (d > r - 1.3 || d < r * .45)) p.cyc(x + u, y + v, 'river', d * 1.3 + i * 3); } }
     /* evenly spaced columns, 72 pixels between the drops in each: 8 steps of 9 */
     for (let i = 0; i < 58; i++) p.trail((i + .15 + p.r() * .7) * 7, -30 + p.r() * 9, -.9, 9, 0, 30, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
-    return p.finish({ id: 'konbini', ja: '店', kana: 'Mise', en: 'Corner konbini', season: 'summer', hour: 18.3, note: 'A corner shop in light summer rain. The store glows at every hour, and the wet ground carries its light. Each falling streak is eight colors taking turns.', over: { slots: [224, 232, 240, 248], name: 'rain', rate: 13, reach: 3, a: .36, tail: .45, front: (i, x, y) => y < yw && (i > 132 && i < 141 && x > 285 && x < 311 && y > 130 && y < 146 ? 192 : { 144: 192, 150: 192, 145: 200, 152: 200, 153: 200, 154: 200, 155: 200, 146: 208, 156: 208, 157: 208, 148: 216, 149: 216, 158: 216 }[i] || (i === 147 && y > g0 ? x > 327 ? 192 : 208 : 0)) } });
+    return p.finish({ id: 'konbini', ja: '店', kana: 'Mise', en: 'Corner konbini', season: 'summer', hour: 18.3, note: 'A corner shop in light summer rain. The store glows at every hour, and the wet ground carries its light. Each falling streak is eight colors taking turns.', over: { quiet: true, slots: [224, 232, 240, 248], name: 'rain', rate: 13, reach: 3, a: .36, tail: .45, front: (i, x, y) => y < yw && (i > 132 && i < 141 && x > 285 && x < 311 && y > 130 && y < 146 ? 192 : { 144: 192, 150: 192, 145: 200, 152: 200, 153: 200, 154: 200, 155: 200, 146: 208, 156: 208, 157: 208, 148: 216, 149: 216, 158: 216 }[i] || (i === 147 && y > g0 ? x > 327 ? 192 : 208 : 0)) } });
+  }
+
+  /* Slab letters for the shop sign, seven wide and eight tall */
+  const SLAB = {
+    L: ['####...', '.##....', '.##....', '.##....', '.##....', '.##..##', '.##..##', '#######'], A: ['..###..', '..###..', '.##.##.', '.##.##.', '.#####.', '##...##', '##...##', '###.###'],
+    W: ['###.###', '##.#.##', '##.#.##', '##.#.##', '.#####.', '.##.##.', '.##.##.', '.##.##.'], S: ['.####.#', '##..###', '##...##', '.####..', '..####.', '##...##', '###..##', '#.####.'],
+    O: ['.#####.', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '.#####.'], N: ['###.###', '.##..#.', '.###.#.', '.###.#.', '.#.###.', '.#.###.', '.#..##.', '###..#.'],
+  };
+
+  /* A small parked hatchback, nose out, built in metres and projected with the
+     lot's own camera: at(x, height, depth) gives the pixel. Far parts go first */
+  function parkedCar(p, at, X, Z, body) {
+    const L = 3.4, WD = 1.48, S = .012, wide = h => Math.max(0, h - .92) * .24; /* cabin leans in */
+    const put = (x, h, z, n, t, d = .3) => { const [a, b] = at(X + x, h, Z + z); p.dot(a, b, n, t, d); };
+    const top = z => z < .1 ? .7 + z * 1.2 : z < .72 ? .82 + (z - .1) * .26 : z < 1.3 ? .98 + (z - .72) * .86 : z < 2.9 ? 1.48 + .03 * Math.sin((z - 1.3) / 1.6 * 3.14) : 1.48 - (z - 2.9) * .75;
+    for (let z = L + .1; z > -.12; z -= S) for (let x = -.08; x < WD + .22; x += S * 1.5) put(x, 0, z, 'rock', .02, 0); /* shadow */
+    const wheel = (x, z0) => { for (let h = 0; h < .58; h += S) for (let z = -.3; z < .3; z += S) { const r = Math.hypot(z, h - .28); if (r < .28) put(x, h, z0 + z, r > .18 ? 'ink' : 'stone', r > .18 ? 0 : r < .05 ? .3 : Math.abs(Math.sin(Math.atan2(h - .28, z) * 2.5)) > .45 ? .75 : .2, 0); } };
+    /* the far mirror goes first, so the windscreen and bonnet pass in front of it */
+    const mirror = x => { for (let h = .95; h < 1.09; h += S) for (let k = 0; k < .13; k += S) put(x + k, h, .98, body, h > 1.06 ? .95 : .5, 0); };
+    mirror(-.17);
+    /* roof, then the side that faces the middle of the picture */
+    for (let z = 2.95; z > 1.25; z -= S) for (let x = .13; x < WD - .13; x += S) put(x, top(z), z, body, .95 - (z - 1.25) * .1);
+    for (let z = L; z > .04; z -= S) for (let h = .2; h < top(z); h += S) {
+      const x = WD - wide(h) - (z < .16 ? (.16 - z) * .5 : 0), arch = Math.min(Math.hypot(z - .58, h - .28), Math.hypot(z - 2.78, h - .28)), up = top(z) - h;
+      const glass = h > .98 && up > .075 && z > 1.12 && z < 3.02 && Math.abs(z - 2.02) > .045;
+      if (arch < .33) put(x, h, z, 'ink', 0); else if (glass) put(x, h, z, 'far', (h - z * .28 + 1) % .42 < .1 ? .55 : .06 + (h - 1) * .4, .4);
+      else put(x, h, z, body, h < .3 ? .12 : Math.abs(h - .72) < .02 ? .3 : h > .72 ? .66 : .5 - (.72 - h) * .35 - (Math.abs(z - 2.02) < .012 || Math.abs(z - 1.1) < .012 ? .2 : 0));
+    }
+    wheel(WD + .005, .58); wheel(WD + .005, 2.78); for (const z of [1.86, 2.68]) for (let k = 0; k < .14; k += S) put(WD + .01, .84, z + k, body, .95, 0);
+    /* windscreen, bonnet, then the face */
+    for (let z = 1.3; z > .72; z -= S / 2) for (let x = 0; x <= WD; x += S) { const w = wide(top(z)); if (x < w || x > WD - w) continue; const e = Math.min(x - w, WD - w - x) < .05 || z > 1.25; put(x, top(z), z, e ? body : 'far', e ? .7 : (x * .8 + z + 1) % .75 < .12 ? .6 : .05 + (z - .72) * .5, .4); }
+    for (let z = .74; z > .03; z -= S) for (let x = .02; x < WD - .02; x += S) put(x, top(z), z, body, Math.abs(x - WD / 2) > .52 && Math.abs(x - WD / 2) < .55 ? .6 : .92 - z * .12);
+    for (const x of [.1, WD - .1]) for (let h = 0; h < .3; h += S) for (let k = -.09; k < .09; k += S) put(x + k, h, .1, 'ink', 0);
+    for (let h = .18; h < .82; h += S) for (let x = 0; x <= WD; x += S) {
+      const u = Math.abs(x / WD * 2 - 1), z = .1 * u ** 4 + (h > .7 ? (h - .7) * .7 : 0); if (u > .99 && (h > .7 || h < .26)) continue;
+      const lamp = Math.hypot((u - .76) / .19, (h - .63) / .1), plate = Math.abs(x - WD / 2) < .17 && Math.abs(h - .36) < .075;
+      if (lamp < .72) put(x, h, z, 'snow', h > .62 ? 1 : .8); else if (lamp < 1.05) put(x, h, z, 'ink', 0);
+      else if (plate) put(x, h, z, 'glow', Math.abs(h - .36) < .03 && Math.abs(x - WD / 2) < .12 && (x * 30 | 0) % 2 ? .1 : .8, 0);
+      else if (h > .56 && h < .68 && u < .52) put(x, h, z, h > .6 && h < .635 ? 'stone' : 'ink', .8, 0); else if (h > .23 && h < .31 && u < .8) put(x, h, z, 'ink', 0);
+      else put(x, h, z, body, .74 - (.8 - h) * .5 - u * .08 - (h < .23 ? .2 : 0));
+    }
+    mirror(WD + .01);
+  }
+
+  /* A Lawson in Fujikawaguchiko with Fuji over its roof. Measured from a photo
+     taken square on: a long flat roof running out of frame on the left, light
+     tiled piers, the sign above the door under the summit, open air on the right */
+  function lawson() {
+    const p = new Pic(63), yw = 174, R = 311, g0 = 119, g1 = 166;
+    p.signs = [
+      { lo: 144, name: 'store', rate: 0, seal: [4, 5], sign: ['#fbfdff', '#f1e6cc', '#1d43b2', '#ea7fae', '#ff8a2e', '#dc2a3a', '#ffd84e', '#1a2638'] },
+      { lo: 152, name: 'shelves', rate: 0, sign: ['#cdbf9f', '#94897a', '#565a66', '#fff0c0', '#78b86c', '#6fa6dc', '#ee9aa6', '#2c3444'] },
+    ];
+    const A = pen(p, 144), B = pen(p, 152), put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]);
+    const good = (x, y, s) => { const h = hash(x, y, s); return h < .14 ? [0, 5] : h < .28 ? [0, 6] : h < .36 ? [0, 2] : h < .46 ? [0, 0] : h < .56 ? [0, 4] : h < .7 ? [1, 4] : h < .82 ? [1, 5] : h < .92 ? [1, 6] : [1, 3]; };
+    p.sky(128); p.cloud(70, 74, 74, 2, .82); p.cloud(330, 62, 60, 2, .8); p.cloud(150, 30, 60, 1, .5);
+
+    /* Fuji from the north: broad flanks, flat crater, snow running down the gullies */
+    const FX = 194, FT = 40, FB = 106;
+    for (let y = FT; y < FB; y++) { const f = (y - FT) / (FB - FT), w = 7 + 132 * Math.pow(f, 1.28);
+      for (let x = Math.floor(-w); x <= w; x++) { const u = x / w, r = f * 74; if (y < FT + 2 && noise(x * .5, 3, 2) > .5) continue;
+        const X = u * 15 + (noise(u * 9, f * 6, 3) - .5) * 2.2, g = noise(X, f * 1.6, 6), fine = noise(X * 2.3, f * 5, 7);
+        const line = .6 + (noise(u * 11 + 30, 1, 7) - .5) * .4 + (g - .5) * .62 + (fine - .5) * .26, face = u < -.12 + (noise(f * 7, 2, 9) - .5) * .3 ? -.2 : .1;
+        if (f < line) p.dot(FX + x, y, 'snow', .7 + face + (g - .5) * .55 + (fine - .5) * .3 - f * .1, 1);
+        else p.dot(FX + x, y, 'far', .22 + f * .5 + face * .7 + (g - .5) * .45 + (r > 60 ? (r - 60) * .02 : 0), 1); } }
+    /* low hills behind the roof, a hedge and fence past the corner */
+    p.ridge(x => 100 + fbm(x / 34, 3, 14) * 12 - cl((x - 340) / 44) * 6, 'mid', .3, .6, 4, yw);
+    p.mist(96, 90, 90, 4, 1.4, 4); p.mist(316, 92, 70, 5, 1.5, 5);
+    /* a cherry in the lot next door, taller than the fence it leans over */
+    p.tree(350, 156, 80, 'bloom', 4);
+    for (let x = 306; x < W; x += 5) p.blob(x, 142 + noise(x / 9, 1, 3) * 6, 9, 12, 'leaf', .02, .42, 1, 1.6);
+    p.rect(306, 148, 78, yw - 148, 'leaf', (u, v, i, j) => .1 + (noise(i / 3, j / 3, 5) - .5) * .2 - v * .08, .8);
+    p.rect(318, 134, 66, 1, 'stone', .45); p.rect(318, 141, 66, 1, 'stone', .35); for (let x = 318; x < W; x += 6) p.rect(x, 132, 1, 26, 'stone', .4);
+    p.rect(374, 112, 2, 48, 'stone', .3); p.rect(364, 102, 20, 13, 'stone', (u, v, i, j) => i === 0 || j === 0 || j === 12 ? .3 : j % 3 === 2 && i > 2 && i < 17 && hash(i, j, 3) > .25 ? .35 : .95);
+    p.rect(311, 163, 73, yw - 163, 'stone', (u, v, i, j) => .5 - v * .25 - (i % 22 === 21 ? .2 : 0) + (j === 0 ? .3 : 0), .5);
+
+    /* roof: a thin concrete lip that oversails the corner and tapers underneath */
+    for (let j = 0; j < 9; j++) p.rect(0, 97 + j, 312 + j * .7, 1, 'stone', (u, v, i) => (j === 0 ? .98 : j < 3 ? .8 : .56 - j * .03) - (j > 2 && i % 50 === 49 ? .15 : 0), .4);
+    p.rect(0, 105, 318, 1, 'ink', 0);
+    /* sign band to the very corner: short lit panels, each with its own blue bar */
+    const bar = (x, w) => box(x, 106, w, 12, (X, Y, i, j) => A(X, Y, i === w - 1 ? 1 : j === 10 ? 3 : j > 1 && j < 9 && i > 0 && i < w - 2 ? 2 : 0));
+    for (let k = 0; k < 7; k++) bar(k * 25 - 1, 25); for (let k = 0; k < 3; k++) bar(233 + k * 28, k < 2 ? 28 : 29);
+    box(174, 106, 59, 12, (x, y, i, j) => i === 58 ? B(x, y, 1) : A(x, y, j === 10 ? 3 : 0)); [...'LAWSON'].forEach((c, n) => sprite(SLAB[c], 180 + n * 8, 107, (x, y) => A(x, y, 2)));
+    p.rect(0, 118, 316, 1, 'ink', 0);
+
+    /* inside: tube lights, a warm wall, tall coolers, then goods on low shelves */
+    const X0 = 49, X1 = 299;
+    box(X0, g0, X1 - X0, g1 - g0, (x, y, i, j) => {
+      if (j < 9) return (j === 2 || j === 6) && (i + j * 5) % 34 < 25 ? A(x, y, 0) : j === 3 && (i + 10) % 34 < 25 ? B(x, y, 3) : (x + y) % 2 ? A(x, y, 1) : B(x, y, 0);
+      if (j < 14) return (x + y) % 2 && j > 11 ? B(x, y, 0) : A(x, y, 1);
+      if (j < 27) { const c = i % 14; return c === 13 || j === 14 ? B(x, y, 2) : (j - 14) % 4 === 0 ? B(x, y, 3) : c % 3 === 2 ? B(x, y, 1) : put(x, y, good(i / 3 | 0, (j - 14) / 4 | 0, 2)); }
+      const c = i % 38, q = (j - 27) % 6; if (c > 34) return B(x, y, 1); return q === 0 ? A(x, y, 1) : q === 5 ? B(x, y, 2) : c % 4 === 3 ? B(x, y, 1) : q === 1 && hash(i >> 2, j, 8) > .5 ? B(x, y, 1) : put(x, y, good(i >> 2, (j - 27) / 6 | 0, 5)); });
+    /* counter at the far right: menu boards and the hot case */
+    box(256, 126, 42, 20, (x, y, i, j) => j < 7 ? (i % 13 > 11 ? B(x, y, 1) : j < 1 || j > 5 ? A(x, y, 4) : A(x, y, hash(i >> 2, j >> 1, 9) > .5 ? 0 : 6)) : j < 17 ? (i > 6 && i < 25 ? (j === 12 ? B(x, y, 1) : B(x, y, 3)) : A(x, y, 1)) : A(x, y, 2));
+
+    /* posters, each a photo block over lines of print */
+    const poster = (x, y, w, h, a, b, c = 0) => box(x, y, w, h, (X, Y, i, j) => A(X, Y, i === 0 || j === 0 || i === w - 1 || j === h - 1 ? 0 : j < 3 ? b : j > h * .62 ? (j % 2 && i > 1 && i < w - 2 && hash(i >> 1, j, x) > .2 ? 7 : 0) : Math.hypot((i - w / 2) / w, (j - h * .42) / h) < .2 ? c : a));
+    /* right-hand windows are frosted below */
+    for (const [x, w] of [[244, 26], [272, 26]]) box(x, 146, w, 20, (X, Y, i, j) => j < 1 ? A(X, Y, 0) : (X + Y) % 2 ? A(X, Y, 1) : B(X, Y, 0));
+    /* left windows: magazine racks to the street, posters, the orange notice */
+    for (const [x, w, s] of [[52, 28, 30], [83, 28, 40]]) box(x, 149, w, 17, (X, Y, i, j) => j === 0 || j === 8 ? A(X, Y, 0) : i % 6 === 5 ? B(X, Y, 2) : put(X, Y, good(i / 6 | 0, j / 8 | 0, s + ((j % 8) < 4 && i % 6 < 4 ? 1 : 0))));
+    const DUB = ['##...#...##', '##..###..##', '.##.###.##.', '.####.####.', '..##...##..', '..##...##..'];
+    box(115, 121, 26, 10, (x, y, i, j) => A(x, y, i < 9 ? (Math.hypot(i - 4, j - 5) < 3 ? 5 : 6) : 4)); sprite(DUB, 126, 123, (x, y) => A(x, y, 7));
+    poster(56, 129, 14, 13, 2, 2, 0); poster(87, 131, 20, 12, 0, 2, 5); poster(116, 146, 23, 18, 2, 5, 6); poster(157, 147, 14, 17, 0, 2, 4);
+
+    /* tiled piers: square light-grey tiles with dark joints */
+    const tiles = (x, w, k = 0) => p.rect(x, 119, w, yw - 119, 'stone', (u, v, i, j) => (j < 3 ? .5 : .98 - v * .1 - k) - (j % 5 === 4 || (x + i) % 5 === 4 ? .2 : 0), .25);
+    tiles(0, X0); tiles(143, 12); tiles(298, 13); p.rect(R, 119, 2, yw - 119, 'stone', .18);
+    box(14, 128, 13, 11, (x, y, i, j) => A(x, y, i === 0 || j === 0 || i === 12 || j === 10 ? 0 : j < 4 ? 2 : j % 2 && i > 1 && i < 11 ? 7 : 0));
+    box(300, 128, 9, 25, (x, y, i, j) => A(x, y, i === 0 || i === 8 || j === 0 || j === 24 ? 0 : j < 11 ? (Math.hypot(i - 4, j - 5) < 2.6 || j > 8 && i % 2 ? 0 : 5) : j < 14 ? 5 : j % 3 === 0 && i > 1 && i < 7 ? 7 : 0));
+    /* slim window frames and the low sill */
+    for (const x of [X0, 80, 111, 141, 155, 173, 241, 270, 297]) p.rect(x, g0, x === 173 || x === 241 ? 3 : 2, yw - g0, 'stone', (u, v, i) => i ? .3 : .75);
+    for (const [x, w] of [[X0, 94], [155, 18], [241, 57]]) p.rect(x, g1, w, yw - g1, 'stone', (u, v, i, j) => (j === 0 ? .85 : .55) - v * .3, .4);
+    p.rect(X0, 145, 94, 1, 'stone', .5); p.rect(243, 145, 55, 1, 'stone', .5);
+
+    /* entrance under the sign: fixed panes either side of two sliding doors */
+    box(176, 121, 65, yw - 121, (x, y, i, j) => {
+      if (j < 2 || i === 0 || i === 14 || i === 15 || i === 32 || i === 49 || i === 50 || i === 64) return p.dot(x, y, 'stone', j < 2 || i === 32 ? .35 : .7, 0);
+      if (j > 48) return B(x, y, (x + y) % 2 ? 0 : 1); if (i < 15 || i > 50) return j > 44 ? p.dot(x, y, 'stone', .4, 0) : 0; /* fixed panes show the shop behind */
+      if (j > 15 && j < 45) { const q = (j - 15) % 7; return q === 0 ? A(x, y, 1) : q === 6 ? B(x, y, 2) : i % 4 === 3 ? B(x, y, 1) : put(x, y, good(i >> 2, (j - 15) / 7 | 0, 14)); } A(x, y, 1); });
+    poster(178, 144, 11, 9, 2, 2); poster(178, 155, 11, 10, 6, 5, 4); poster(228, 144, 11, 9, 5, 5, 0); poster(228, 155, 11, 10, 6, 2, 5); box(194, 150, 11, 3, (x, y) => A(x, y, 2)); box(211, 150, 11, 3, (x, y) => A(x, y, 2)); p.rect(206, 143, 1, 14, 'ink', 0); p.rect(210, 143, 1, 14, 'ink', 0);
+    /* kerb along the shop, and the dark rail in front of the right window */
+    p.rect(0, yw - 2, R + 2, 3, 'stone', (u, v, i, j) => .7 - j * .2 - (i % 28 === 27 ? .2 : 0), .4);
+    p.rect(258, 158, 32, 2, 'ink', 0); p.rect(258, 159, 2, 18, 'ink', 0); p.rect(288, 159, 2, 18, 'ink', 0); p.rect(273, 160, 1, 15, 'ink', 0);
+
+    /* the lot, wet from a shower that has passed: same asphalt rule as before */
+    p.rect(0, yw + 1, W, 2, 'stone', .26, .4); p.rect(0, yw + 3, W, 1, 'stone', .15);
+    const lot = y => (y - yw) / (H - yw);
+    for (let y = yw + 4; y < H; y++) for (let x = 0; x < W; x++) p.dot(x, y, 'rock', .15 + (noise(x / 4, y / 1.6, 3) - .5) * .16 + .05 * lot(y), .8);
+    /* only puddles mirror anything. They gather in front of the glass, where the lot dips, and
+       leave dry asphalt under the tiled walls */
+    const dip = x => Math.max(cl(1 - Math.abs(x - 98) / 62), cl(1 - Math.abs(x - 268) / 58), cl(1 - Math.abs(x - 166) / 24) * .8);
+    const pool = (x, y) => y > yw + 4 && fbm(x / 30, y / 7, 12) + dip(x) * .34 - cl((yw + 9 - y) / 5) * .12 - cl((92 - x) / 14) * .3 > .62;
+    p.water((x, y) => pool(x, y) && .8, 'shimmer', 7);
+    p.gloss(yw + 2, pool, q => { const a = pen(q, 144), b = pen(q, 152), odd = (x, y) => (x + y) % 2;
+      q.rect(0, 97, 316, 9, 'rock', .3, 0);
+      box(0, 106, 318, 12, (x, y, i, j) => a(x, y, x > 173 && x < 233 ? (j > 2 && j < 9 && hash(x >> 2, 1, 4) > .45 ? 2 : 0) : j > 1 && j < 9 ? 2 : 0));
+      box(X0, g0, X1 - X0, g1 - g0, (x, y, i, j) => { const h = hash(x / 3 | 0, 3, 5); if (j < 14) return a(x, y, 1); if (j < 27) return odd(x, y) ? a(x, y, 1) : b(x, y, 0); h > .74 ? b(x, y, [4, 5, 6, 5][(h * 97 | 0) % 4]) : b(x, y, j > 38 && odd(x, y) ? 1 : 0); });
+      box(243, 146, 55, 20, (x, y) => a(x, y, 1)); box(115, 121, 26, 10, (x, y) => a(x, y, 4));
+      for (const [x, w, c] of [[116, 23, 2], [178, 11, 2], [228, 11, 5]]) box(x, 147, w, 15, (X, Y) => a(X, Y, c));
+      box(192, 124, 33, 46, (x, y) => a(x, y, 0));
+      for (const [x, w] of [[0, X0], [143, 12], [298, 13]]) q.rect(x, 119, w, yw - 119, 'rock', .22, 0);
+      for (const x of [80, 111, 173, 241, 270]) q.rect(x, g0, 3, yw - g0, 'stone', .3, 0);
+    }, 1.7, .84, (i, t) => i === 144 ? (t > .5 ? 152 : 145) : i === 145 ? (t > .75 ? 153 : t > .22 ? 152 : 145) : i === 152 ? (t > .4 ? 153 : 152) : i === 153 && t > .6 ? 154 : i);
+    /* worn white paint: a faded zebra to the door, over the water */
+    const paint = (x, y, k = .82) => { if (noise(x / 3, y / 1.3, 5) > .24) p.dot(x, y, 'snow', k - noise(x / 5, y / 2, 6) * .3, .5); };
+    for (let y = yw + 5; y < yw + 38; y++) for (let x = 183 - (y - yw) * .25; x < 231 + (y - yw) * .25; x++) if (noise(x / 5, y / 1.4, 15) > .22) p.dot(x, y, 'rock', .13 + noise(x / 4, y / 1.6, 3) * .16, .8);
+    for (let n = 0; n < 6; n++) { const y = yw + 6 + n * (4.4 + n * .35), h = 2 + (n > 2), s = (y - yw) * .5; for (let j = 0; j < h; j++) for (let x = 184 - s * .5; x < 230 + s * .5; x++) paint(x, y + j); }
+
+    /* The camera, taken from the shop itself: a 2.1 m door is 48 pixels tall, so the
+       wall is 17.8 m away and eyes 1.6 m up put the horizon at 137 */
+    const at = (x, h, z) => { const s = 410 / z; return [192 + x * s, 137 + (1.6 - h) * s]; };
+    for (const X of [-6.75, -4.45, -2.3]) for (let z = 17.2; z > 12.9; z -= .02) for (let k = -.06; k <= .06; k += .015) { const [x, y] = at(X + k, 0, z); paint(x, y, .74); }
+    parkedCar(p, at, -6.42, 13.75, p.tone('car', 160, 'bloom'));
+
+    /* petals cross the sky and stay above the roof */
+    for (let i = 0; i < 9; i++) p.trail(-20 + i * 38 + p.r() * 20, 4 + p.r() * 50, 1.5 + p.r() * .5, .34, 1.6, 80, [[0, 0], [1, 0]], p.r() * 9);
+    return p.finish({ id: 'lawson', ja: '富', kana: 'Fuji', en: 'Lawson under Fuji', season: 'spring', hour: 16.6, note: 'A convenience store in Fujikawaguchiko, with Mount Fuji rising over its roof. The store glows at every hour. Clouds and puddles do the moving.', over: { slots: [216, 224, 232, 240, 248], name: 'petals', rate: 5, reach: 2, a: 1, ink: 91 } });
   }
 
   /* Chuo-dori from the crossing. Real sizes in metres: the avenue is 44 wide,
@@ -134,12 +293,12 @@
     const gy = z => HY + EYE * F0 / z, sx = (m, z) => VX + m * F0 / z, sy = (h, z) => gy(z) - h * F0 / z;
     const pulse = (a, b, c, d) => [d, c, b, a, a, b, c, d];
     p.signs = [
-      { lo: 144, name: 'signs', rate: 0, sign: ['#f8fbff', '#e8263e', '#2454dc', '#ffd62e', '#12a262', '#f2459a', '#3fcdf2', '#141c38'] },
-      { lo: 152, name: 'pink neon', rate: 7, sign: pulse('#ffe6f4', '#ff7cc4', '#f0288e', '#86165e') },
+      { lo: 144, name: 'signs', rate: 0, quiet: 'windows', seal: [1], sign: ['#f8fbff', '#e8263e', '#2454dc', '#ffd62e', '#12a262', '#f2459a', '#3fcdf2', '#141c38'] },
+      { lo: 152, name: 'pink neon', rate: 7, seal: [0, 1, 2, 3, 4, 5, 6, 7], sign: pulse('#ffe6f4', '#ff7cc4', '#f0288e', '#86165e') },
       { lo: 216, name: 'blue neon', rate: 9, sign: pulse('#f0ffff', '#74ecff', '#1c9cec', '#14469c') },
       { lo: 224, name: 'gold neon', rate: 6, sign: pulse('#fffbe0', '#ffe048', '#ff9420', '#8c3a1c') },
       { lo: 232, name: 'train', rate: 14, sign: ['#fff6cc', '#fffbe6', '#fffbe6', '#fff6cc', '#ffeeb0', '#8b96a6', '#a9b3bf', '#8b96a6'] },
-      { lo: 240, name: 'shopfronts', rate: 0, sign: ['#dfe6ec', '#8c9cb8', '#4a5878', '#ffb9d8', '#ffe2ae', '#8fe0b4', '#7a48d8', '#ff7a2c'] },
+      { lo: 240, name: 'shopfronts', rate: 0, seal: [7], sign: ['#dfe6ec', '#8c9cb8', '#4a5878', '#ffb9d8', '#ffe2ae', '#8fe0b4', '#7a48d8', '#ff7a2c'] },
     ];
     const S = pen(p, 144), K = pen(p, 152), B = pen(p, 216), Y = pen(p, 224), T = pen(p, 232), F = pen(p, 240), neon = [K, B, Y], lit = [], glow = (x, y, w, h, c) => lit.push([Math.round(x), Math.round(y), Math.round(w), Math.round(h), c]);
     p.sky(HY + 14); p.disc(232, 34, 7, (x, y) => p.set(x, y, 141)); p.cloud(186, 58, 56, 3, .55); p.cloud(226, 88, 46, 3, .75); p.cloud(176, 24, 40, 2, .4); p.cloud(210, 116, 50, 3, .9);
@@ -245,7 +404,7 @@
       for (let j = Math.floor(Math.min(Y0, Y1) - M); j <= Math.max(Y0, Y1) + M; j++) for (let i = Math.floor(Math.min(X0, X1) - M); i <= Math.max(X0, X1) + M; i++) {
         const f = cl(((i - X0) * (X1 - X0) + (j - Y0) * (Y1 - Y0)) / q), a = i - X0 - (X1 - X0) * f, b = j - Y0 - (Y1 - Y0) * f, R = R0 + (R1 - R0) * f; if (a * a + b * b > R * R) continue;
         const under = name === 'wood' && Math.abs(r0 - .2) < .001 && b > R * .62;
-        p.dot(x + i * dir, by + j, under ? 'ground' : name, under ? .8 : .6 + t - b / R * .24 - a * dir / R * .13 + (hash(i, j, 3) - .5) * .08, .6);
+        p.dot(x + i * dir, by + j, under ? 'ground' : name === 'wood' && p.tones.deer ? 'deer' : name, under ? .8 : .6 + t - b / R * .24 - a * dir / R * .13 + (hash(i, j, 3) - .5) * .08, .6);
       } }
     /* white spots, eye, nose */
     if (s > 15) for (let k = 0; k < 15; k++) { const u = -.52 + (k % 8) * .11 + (k > 7 ? .05 : 0), v = -.87 + dy + (k > 7 ? .1 : 0) + Math.abs(u) * .06; p.dot(x + u * s * dir, by + v * s, 'snow', .8, 0); if (s > 34) p.dot(x + u * s * dir + 1, by + v * s, 'snow', .6, 0); }
@@ -257,6 +416,8 @@
 
   function nara() {
     const p = new Pic(88), bank = x => 151 + (noise(x / 26, 3, 6) - .5) * 7 + cl(Math.abs(x - 150) / 120 - .5) * 6;
+    /* in ink wash the deer take the red, and the temple paint gives it up */
+    p.tone('deer', 144, 'wood'); p.tone('temple paint', 208, 'red', true); p.tones.red = p.tones['temple paint'];
     p.sky(118); p.disc(96, 62, 14, (x, y) => p.set(x, y, 141)); p.cloud(70, 50, 60, 3, .85); p.cloud(230, 30, 70, 3, .7); p.cloud(330, 58, 50, 3, .92); p.cloud(150, 76, 44, 2, .95);
     /* the bare round hill, then wooded ones */
     p.ridge(x => 70 + Math.pow((x - 150) / 150, 2) * 40 + noise(x / 30, 1, 3) * 3, 'far', .5, 1, 3, 130);
@@ -299,8 +460,135 @@
     /* tufts */
     for (let i = 0; i < 260; i++) { const x = 190 + p.r() * 196, y = 172 + p.r() * 44; if (y < near(x) + 3 || Math.abs(x - 330 - (y - 150) / 66 * 26) < 8 + (y - 150) / 66 * 30) continue; const b = p.at(x, y); if (b >= 61 && b < 77) for (let k = 0; k < 2 + y / 90; k++) p.dot(x + (i % 3 - 1) * k * .4, y - k, 'leaf', .3 + k * .16, 0); }
     for (let i = 0; i < 26; i++) p.trail(10 + p.r() * 170, 10 + p.r() * 60, .8 + p.r() * .5, 1.4, 2.2, 90, [[0, 0], [1, 0]], p.r() * 9);
-    return p.finish({ id: 'nara', ja: '鹿', kana: 'Shika', en: 'Deer of Nara', season: 'autumn', hour: 7, note: 'A stag by a temple pond in morning mist. The deer hold still. Rings spread from the one that drinks, eight colors at a time.', over: { slots: [216, 224, 232, 240, 248], name: 'leaves', rate: 4.5, reach: 2, a: 1, ink: 88 } });
+    return p.finish({ id: 'nara', ja: '鹿', kana: 'Shika', en: 'Deer of Nara', season: 'autumn', hour: 7, note: 'A stag by a temple pond in morning mist. The deer hold still. Rings spread from the one that drinks, eight colors at a time.', over: { quiet: true, slots: [216, 224, 232, 240, 248], name: 'leaves', rate: 4.5, reach: 2, a: 1, ink: 88 } });
   }
 
-  Object.assign(N.SCENES, { konbini, akiba, nara }); N.ORDER.push('konbini', 'akiba', 'nara');
+  /* A tray tree: heavy root flare, bent tapering trunk, flat pads of leaf.
+     Points and pads are fractions of the height h, from the soil upward */
+  function bonsai(p, x, by, h, o) {
+    const d = o.dir || 1, at = ([a, b]) => [x + a * h * d, by - b * h], w = o.w * h;
+    for (const [a, l] of [[-1, 1], [1, 1.15], [-.4, .7], [.5, .75]]) p.limb([[x + a * w * .4, by - w * 1.1], [x + a * w * l * 1.5, by]], w * .45, 1);
+    for (const [a, b, r] of o.pads) { const t = o.trunk, n = t.reduce((m, q, i) => q[1] < b + .02 && q[1] > t[m][1] ? i : m, 0); p.limb([at(t[n]), at([a, b - .03])], w * .32, .8); }
+    p.limb(o.trunk.map(at), w, w * .22);
+    if (o.shari) for (let i = 0; i < h * 2; i++) { const f = i / (h * 2) * .9, k = Math.min(o.trunk.length - 2, f * (o.trunk.length - 1) | 0), g = f * (o.trunk.length - 1) - k, s = g * g * (3 - 2 * g), A = at(o.trunk[k]), B = at(o.trunk[k + 1]); for (let j = 0; j < 2; j++) p.dot(A[0] + (B[0] - A[0]) * g - w * .35 * (1 - f) + j, A[1] + (B[1] - A[1]) * s, 'snow', .5 - f * .2, .5); }
+    for (const [a, b, r, q] of o.pads) { const [X, Y] = at([a, b]); p.blob(X, Y + r * h * .1, r * h * 1.15, r * h * (q || .34) * 1.35, o.leaf, .02, .95, h > 34 ? 2 : 1, 2); }
+  }
+  function pot(p, x, y, w, h, name, t, oval) {
+    for (let j = 0; j < h; j++) { const f = j / h, hw = (w / 2) * (oval ? Math.sqrt(1 - f * f * .55) : 1 - f * .12) + (j < 1 ? 1 : 0); for (let i = Math.ceil(-hw); i <= hw; i++) p.dot(x + i, y + j, name, t + (j === 0 ? .35 : 0) - i / hw * .16 - f * .25, .4); }
+    for (const s of [-1, 1]) p.rect(x + s * w * .32 - 1, y + h, 2, 1, name, t * .5); p.rect(x - w * .38, y - 1, w * .76, 1, 'leaf', (u, v, i) => .3 + hash(i, 1, 4) * .35, .5);
+  }
+  function bench(p, x, y, w, h) {
+    for (const s of [-1, 1]) p.rect(x + s * (w / 2 - 3) - 1, y + 2, 2, h - 2, 'wood', u => .4 - u * .25, .3);
+    p.rect(x - w / 2, y, w, 2, 'wood', (u, v, i, j) => j ? .45 : .92, .3);
+  }
+
+  /* One garden stone, set the way they are in life: a single mass with a lit face
+     and a shaded one, a third of it buried. Moss climbs its foot and it throws a
+     shadow. shape: outline points, x from -1 to 1 and y from 0 to 1. ridge: where
+     the lit face meets the shaded one, from foot to top */
+  function setStone(p, cx, by, w, h, shape, ridge, s) {
+    const bed = p.tones.moss && p.at(cx, by) >= 240 ? 'moss' : 'leaf'; /* the moss it sits in */
+    const at = (list, f) => { let k = 0; while (k < list.length - 2 && f > list[k + 1][1]) k++; const [a, b] = [list[k], list[k + 1]]; return a[0] + (b[0] - a[0]) * cl((f - a[1]) / (b[1] - a[1] || 1)); };
+    const inside = (u, v) => { let c = false; for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) { const [a, b] = shape[i], [d, e] = shape[j]; if (b > v !== e > v && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
+    const foot = u => 1.5 + Math.sqrt(Math.max(0, 1 - u * u)) * Math.min(3, w * .22);
+    for (let j = -2; j <= 4; j++) for (let i = -w; i <= w * 1.75; i++) if (Math.hypot((i - w * .4) / (w * 1.35), (j - 1) / 3.6) < 1 && p.at(cx + i, by + j) >> 3 !== 27) p.dot(cx + i, by + j, bed, .07, .3);
+    for (let y = Math.floor(by - h); y <= by + 5; y++) for (let x = Math.floor(cx - w); x <= cx + w; x++) {
+      const u = (x + .5 - cx) / w, v = (by - y) / h; if (v < 0 ? Math.abs(u) > .97 || y - by > foot(u) - 1 : !inside(u, v)) continue;
+      const r = at(ridge, Math.max(0, v)), left = u < r + (noise(y / 3, cx, s) - .5) * .16, grain = noise(x * .45 + y * .16, y * .13, s) - .5, fine = hash(x, y, s) - .5;
+      let q = left ? .66 + v * .16 : .3 + v * .1; q += grain * .3 + fine * .08;
+      if (!inside(u, v + 1.3 / h) && v > .1) q = left ? .97 : .62; else if (!inside(u - 1.2 / w, v)) q += .14; else if (!inside(u + 1.2 / w, v)) q -= .14; /* rim */
+      if (noise(x * .3 - y * .5, s, 3) > .8) q -= .2; /* seam */
+      if (v < .16) q -= (.16 - v) * 1.2; p.dot(x, y, 'rock', cl(q, .04, 1), .5);
+    }
+    for (let i = -w - 1; i <= w + 1; i++) { const u = i / (w + 1), up = noise(i / 2.6 + cx, s, 5) * (1.5 + h * .1) + Math.abs(u) ** 3 * 2, y0 = by + foot(u); for (let k = 0; k < up + 1; k++) p.dot(cx + i, y0 - k, bed, .2 + k * .1 - u * .1 + (hash(cx + i, k, s) - .5) * .16, .5); }
+  }
+  const PEAK = [[[-1, 0], [-.92, .3], [-.62, .62], [-.5, .84], [-.12, 1], [.2, .95], [.5, .7], [.72, .42], [1, 0]], [[.1, 0], [.22, .4], [-.02, .75], [.1, 1]]];
+  const LEAN = [[[-1, 0], [-.94, .4], [-.7, .78], [-.3, 1], [.3, .86], [.76, .46], [1, 0]], [[.2, 0], [.3, .5], [0, 1]]];
+  const FLAT = [[[-1, 0], [-.96, .45], [-.72, .86], [-.2, 1], [.42, .92], [.84, .6], [1, 0]], [[.5, 0], [.44, .5], [.6, 1]]];
+  const flip = ([a, b], k = .3) => [a.map(([x, y]) => [-x, y]), b.map(([x, y]) => [-x + k, y])];
+
+  /* Dry garden after the walled temple gardens of Kyoto: raked gravel for sea,
+     stones on moss for islands, and tray trees on benches along the back wall */
+  function niwa() {
+    const p = new Pic(91), T0 = 100, T1 = 186;
+    p.signs = [{ lo: 216, name: 'raked gravel', rate: 1.2, day: true, sign: ['#8f897c', '#aaa496', '#c6c0b1', '#ddd8ca', '#efebdf', '#e4dfd2', '#cbc5b6', '#a8a294'] }];
+    const sand = pen(p, 216); p.tone('moss', 240, 'leaf'); p.tone('dry moss', 248, 'ground');
+    p.sky(90); p.cloud(250, 18, 70, 4, .95); p.cloud(90, 30, 50, 3, .9);
+    p.ridge(x => 22 + fbm(x / 50, 4, 21) * 22, 'far', .3, .9, 3, 84); p.forest(x => 37 + noise(x / 34, 2, 6) * 8, 'mid', .15, .8, 20, 5);
+    p.rect(0, 44, W, 11, 'leaf', (u, v, i, j) => .16 + (noise(i / 4, j / 3, 3) - .5) * .3, 1);
+    for (const [x, y, r, n] of [[14, 52, 24, 'leaf'], [58, 58, 18, 'bloom'], [104, 56, 20, 'leaf'], [150, 62, 15, 'bloom'], [226, 60, 18, 'bloom'], [262, 54, 20, 'leaf'], [308, 58, 19, 'bloom'], [350, 50, 24, 'leaf'], [382, 58, 16, 'bloom']]) p.blob(x, y - 13, r, r * .66, n, .03, .85, 2, 1.2);
+
+    /* earthen wall under a tiled cap */
+    p.rect(0, 62, W, 35, 'ground', (u, v, i, j) => .98 - v * .16 + (fbm(i / 16, j / 7, 5) - .5) * .3 - (j < 3 ? .45 : 0), .8);
+    for (const x of [20, 67, 118, 169, 221, 271, 319, 350]) p.rect(x, 62, 3, 35, 'wood', u => .4 - u * .3, .3); p.rect(0, 93, W, 1, 'wood', .3, 0);
+    for (let j = 0; j < 8; j++) for (let x = 0; x < W; x++) p.dot(x, 54 + j, 'stone', j === 0 ? .8 : j > 6 ? .08 : (x % 5 === 0 ? .1 : x % 5 === 2 ? .66 : .42) - j * .03, .3); p.rect(0, 52, W, 2, 'stone', (u, v) => .7 - v * .4, .3);
+    p.rect(0, 97, W, 4, 'stone', (u, v, i, j) => .42 - v * .25 - (i % 23 === 22 ? .25 : 0), .5);
+
+    /* Raked gravel. Rows sit in a flat perspective, and every stone pushes the
+       rows around it into rings, the way the rake is walked around it */
+    const wy = y => 6600 / (y + 40), wx = (x, y) => (x - 192) / (y + 40) * 17;
+    const isles = [[118, 139, 46, 11, 5], [262, 124, 36, 8, 4], [180, 170, 20, 5, 3]]; /* x, y, half width, half height, rings */
+    const near = (x, y) => { let best = null; for (const [X, Y, a, b, n] of isles) { const q = Math.hypot((x - X) / a, (y - Y) / b), e = Math.hypot(wx(x, y) - wx(X, y), wy(y) - wy(Y)) * (1 - 1 / Math.max(q, .01)) - .15; if (!best || e / n < best[0] / best[1]) best = [e, n]; } return best; };
+    const bay = x => T0 + 9 + cl((86 - x) / 86) ** 1.3 * 27 + (noise(x / 13, 2, 8) - .5) * 7 + cl((x - 322) / 62) ** 1.4 * 24; /* moss shore */
+    for (let y = T0; y < T1; y++) for (let x = 0; x < W; x++) {
+      const [e, n] = near(x, y), s = Math.ceil(bay(x)), shore = (wy(s) - wy(y)); let r;
+      if (e < n) r = e; else if (shore < 3) r = shore; else r = -wy(y);
+      const edge = e < n ? Math.min(e, n - e) : 9, k = (r * 8 + 800) + (hash(x, y, 6) - .5) * 1.9;
+      if (e < n && n - e < .16) sand(x, y, 0); else sand(x, y, edge < 0 ? 0 : k);
+    }
+    /* moss: soft humps, brown where it is dry */
+    const moss = (x, y, l, isle) => { const d = fbm(x / 12, y / 5, 31); p.dot(x, y, d > .6 ? isle ? 'dry moss' : 'ground' : isle ? 'moss' : 'leaf', cl(l + (noise(x / 3, y / 2, 8) - .5) * .4 + (hash(x, y, 3) - .5) * .2, .03, .85), .8); };
+    for (let x = 0; x < W; x++) { const s = Math.ceil(bay(x)); for (let y = T0 - 2; y < s; y++) moss(x, y, .56 - cl((y - s + 5) / 5) * .4); }
+    for (const [x, y, a, b] of isles) for (let j = -b * 1.25; j <= b; j++) for (let i = -a; i <= a; i++) { const q = Math.hypot(i / a, j / (j < 0 ? b * 1.25 : b)) + (noise((x + i) / 6, (y + j) / 3, 9) - .5) * .14; if (q < 1) moss(x + i, y + j, j > 0 && q > .84 ? .08 : .56 - j / b * .16 - i / a * .08, true); }
+    /* tray trees on benches along the wall: black pine, red maple, juniper with
+       bare silver wood, a leaning pine and a green maple */
+    const shade = (x, y, w) => { for (let j = 0; j < 3; j++) for (let i = -w; i < w; i++) if (j < 2 || i % 2) p.dot(x + i + j * 2, y + j, 'leaf', .06, 0); };
+    p.tone('pine leaves', 224, 'leaf'); p.tone('maple leaves', 232, 'bloom'); p.tone('red pot', 208, 'red', true);
+    const PINE = { w: .08, leaf: 'pine leaves', trunk: [[0, 0], [.13, .22], [-.04, .45], [.1, .68], [.03, .88]], pads: [[.46, .42, .25, .32], [-.4, .54, .25, .32], [.38, .68, .2, .34], [-.24, .8, .2, .36], [.06, .96, .24, .42]] };
+    const MAPLE = { w: .07, dir: -1, trunk: [[0, 0], [.08, .25], [-.03, .5], [.04, .8]], pads: [[-.36, .55, .27, .42], [.36, .6, .27, .42], [-.18, .78, .27, .46], [.17, .84, .27, .46], [0, .98, .25, .5]] };
+    const JUNIPER = { w: .1, leaf: 'pine leaves', dir: -1, shari: true, trunk: [[0, 0], [-.16, .2], [.12, .42], [.2, .62], [.02, .8]], pads: [[.52, .36, .2, .36], [.46, .6, .23, .36], [-.26, .58, .2, .38], [.2, .8, .22, .38], [-.04, .96, .22, .44]] };
+    /* sized against the lantern and the wall: a big one is waist high with its bench */
+    for (const [x, w] of [[92, 32], [143, 24], [195, 30], [246, 24], [295, 24]]) { shade(x, 105, w / 2); bench(p, x, 98, w, 8); }
+    pot(p, 92, 94, 18, 3, 'wood', .5); bonsai(p, 91, 93, 21, PINE);
+    pot(p, 143, 94, 13, 3, 'stone', .3, true); bonsai(p, 143, 93, 17, { ...MAPLE, leaf: 'red' });
+    pot(p, 195, 94, 16, 3, 'red pot', .28, true); bonsai(p, 196, 93, 20, JUNIPER);
+    pot(p, 246, 94, 14, 3, 'wood', .4); bonsai(p, 247, 93, 16, { ...PINE, dir: -1 });
+    pot(p, 295, 94, 13, 3, 'ground', .3, true); bonsai(p, 295, 93, 17, { ...MAPLE, dir: 1, leaf: 'maple leaves' });
+
+    const rock = (x, y, w, h, form, s) => setStone(p, x, y, w, h, form[0], form[1], s);
+    /* Pond in the near corner: a planted mound, a two-step fall between stones, and
+       a small pool. All of it stays on the moss, short of the raked gravel */
+    const dry = (x, y) => y < bay(x) - 2 && p.at(x, y) >> 3 !== 27;
+    for (let x = 0; x < 54; x++) for (let y = Math.round(85 + ((x - 17) / 36) ** 2 * 20 + (noise(x / 5, 3, 7) - .5) * 4); y < 114; y++) if (dry(x, y)) moss(x, y, .6 - cl((y - 96) / 20) * .25);
+    for (const [x, y, r] of [[1, 92, 9], [36, 95, 8], [49, 104, 8], [60, 106, 5]]) p.blob(x, y, r, r * .68, 'leaf', .04, .85, 2, 1.8);
+    const pool = (x, y) => dry(x, y) && Math.hypot((x - 18) / 19, (y - 118.5) / 5.6) + (noise(x / 5, y / 3, 6) - .5) * .16 < 1;
+    for (let y = 108; y < 130; y++) for (let x = 0; x < 44; x++) if (!pool(x, y) && (pool(x, y - 1) || pool(x, y - 2) || pool(x - 1, y) || pool(x + 1, y)) && dry(x, y)) p.dot(x, y, 'leaf', .06, 0);
+    p.water((x, y) => x < 44 && y > 108 && pool(x, y) && .6, 'river', 5);
+    rock(17, 103, 12, 16, FLAT, 45); rock(4, 112, 8, 19, PEAK, 41); rock(31, 112, 8, 14, flip(LEAN), 42); rock(17, 112, 8, 8, FLAT, 47);
+    p.falls(() => 14, () => 20, 88, 104, 3, .9); p.falls(y => 12.5 - (y - 104) * .1, y => 22 + (y - 104) * .1, 104, 115, 5, .9);
+    for (let y = 114; y < 120; y++) for (let x = 6; x < 30; x++) { const d = Math.hypot(x - 17, (y - 115) * 3); if (d < 11 && pool(x, y) && hash(x, y, 7) > d / 12) p.cyc(x, y, 'fall', d * 1.3 + hash(x, y, 2) * 3); } /* churn where it lands */
+    rock(38, 116, 4, 4, FLAT, 46);
+    /* Sanzon, the triad: a mountain stone and two attendants bowing to it */
+    rock(114, 137, 12, 34, PEAK, 12); rock(96, 140, 8, 16, flip(LEAN), 13); rock(133, 141, 10, 20, LEAN, 14); rock(149, 141, 7, 5, FLAT, 16);
+    /* Turtle island: a domed shell, a raised head at one end, a tail at the other */
+    rock(282, 124, 5, 10, flip(LEAN), 21); rock(238, 125, 4, 4, FLAT, 22); rock(260, 125, 17, 11, FLAT, 23);
+    /* one long stone lying low, like a boat bound for the islands */
+    rock(178, 170, 13, 8, FLAT, 31); rock(193, 171, 3, 3, FLAT, 32);
+    /* the garden pine and lantern stand past the end of the benches */
+    p.pine(370, 118, 60, -1); p.stoneLamp(334, 114, 1.15);
+
+    /* water basin: a bamboo spout, one thread of water, rings in the bowl */
+    setStone(p, 364, 134, 17, 15, [[-1, 0], [-.98, .5], [-.8, .9], [-.5, 1], [.5, 1], [.86, .9], [1, .4], [1, 0]], [[.35, 0], [.5, 1]], 51); for (let j = -3; j <= 3; j++) for (let i = -11; i <= 11; i++) { const q = Math.hypot(i / 11, j / 3.4); if (q < 1) q > .8 ? p.dot(364 + i, 124 + j, 'rock', j < 0 ? .2 : .9, .3) : p.cyc(364 + i, 124 + j, 'river', Math.hypot(i + 2, j * 3) * 1.5); }
+    p.line(384, 109, 361, 113, 'ground', .95, 2); p.line(384, 111, 361, 115, 'ground', .35); for (let y = 115; y < 124; y++) { p.cyc(361, y, 'fall', y * 1.4); p.cyc(362, y, 'fall', y * 1.4 + 3); }
+
+    /* near edge: a kerb, a drain of black river pebbles, then the veranda */
+    p.rect(0, T1, W, 4, 'stone', (u, v, i, j) => (j === 0 ? .9 : .6 - j * .1) - (i % 64 === 63 ? .4 : 0), .4);
+    p.rect(0, T1 + 4, W, 15, 'ink', 0);
+    for (let n = 0; n < 720; n++) { const y = T1 + 5 + n / 720 * 13, x = p.r() * W, a = 2 + p.r() * 2.2, b = 1.2 + p.r() * .8, t = .22 + p.r() * .34, c = p.r() < .12 ? 'snow' : 'rock'; for (let j = -2; j <= 2; j++) for (let i = -4; i <= 4; i++) { const q = Math.hypot(i / a, j / b); if (q < 1 && y + j > T1 + 3) p.dot(x + i, y + j, c, t - j * .13 - i * .035 - (q > .75 && j > 0 ? .2 : 0), .3); } }
+    for (let y = T1 + 18; y < H; y++) for (let x = 0; x < W; x++) { const j = y - T1 - 18; p.dot(x, y, 'wood', j === 0 ? .95 : j % 6 === 5 ? .1 : .56 + (fbm(x / 40, y / 1.5, j / 6 | 0) - .5) * .5 - (((x + (j / 6 | 0) * 97) % 150) === 0 ? .4 : 0), .7); }
+
+    return p.finish({ id: 'niwa', ja: '庭', kana: 'Niwa', en: 'Bonsai garden', season: 'summer', hour: 10, note: 'A dry garden, where raked gravel stands in for the sea. Three stones make a mountain, a low group makes a turtle, and a small fall feeds a pond in the corner. Rings are raked around each island, and here the furrows drift.', over: { slots: [], name: '', rate: 0 } });
+  }
+
+  Object.assign(N.SCENES, { konbini, lawson, akiba, nara, niwa }); N.ORDER.push('konbini', 'lawson', 'akiba', 'nara', 'niwa');
 })(globalThis);

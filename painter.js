@@ -13,12 +13,15 @@
   const fbm = (x, y, s = 0) => noise(x, y, s) * .55 + noise(x * 2.1, y * 2.1, s + 1) * .3 + noise(x * 4.3, y * 4.3, s + 2) * .15;
 
   class Pic {
-    constructor(seed = 1, px) { this.px = px || new Uint8Array(W * H); this.r = rng(seed); this.trails = []; this.signs = []; }
+    constructor(seed = 1, px) { this.px = px || new Uint8Array(W * H); this.r = rng(seed); this.trails = []; this.signs = []; this.tones = {}; }
     set(x, y, i) { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H) this.px[y * W + x] = i; }
     at(x, y) { x = cl(Math.floor(x), 0, W - 1); y = cl(Math.floor(y), 0, H - 1); return this.px[y * W + x]; }
+    /* A private copy of a ramp, in an 8-slot range of its own, that turns red in ink wash,
+       or with ink set, keeps red paint black there */
+    tone(name, lo, like, ink) { this.signs.push({ lo, name, rate: 0, like, ink }); this.tones[name] = [lo, 8]; return name; }
     /* t from 0 dark to 1 light, ordered-dithered between neighbouring slots */
     dot(x, y, name, t, d = 1) {
-      x = Math.floor(x); y = Math.floor(y); const [lo, n] = SLOT[name];
+      x = Math.floor(x); y = Math.floor(y); const [lo, n] = this.tones[name] || SLOT[name];
       this.set(x, y, lo + cl(Math.floor(t * (n - 1) + BAYER[(y & 3) * 4 + (x & 3)] * d + .5), 0, n - 1));
     }
     cyc(x, y, name, phase) { const [lo, n] = SLOT[name]; this.set(x, y, lo + ((Math.floor(phase) % n) + n) % n); }
@@ -221,7 +224,7 @@
       const o = meta.over || { slots: [], name: '', rate: 0 }, front = [], spots = [], count = new Map();
       for (const t of this.trails) for (let k = 0; k < t.len; k++) {
         const [x, y] = (t.at ? t.at(k) : [t.x + t.dx * k + Math.sin(k * .42 + t.ph) * t.sway, t.y + t.dy * k]).map(Math.round);
-        for (const [i, j, w] of t.shape) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const p = Y * W + X, b = this.px[p], ph = k + t.ph * 3 + (w || 0) | 0, f = o.front && o.front(b, X, Y); if (f) { front.push([p, ph, f]); continue; } if (b >= STATIC_END) continue; spots.push([p, k + t.ph * 3 + (w || 0) | 0, b]); count.set(b, (count.get(b) || 0) + 1); }
+        for (const [i, j, w] of t.shape) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || o.dry && o.dry(X, Y)) continue; const p = Y * W + X, b = this.px[p], ph = k + t.ph * 3 + (w || 0) | 0, f = o.front && o.front(b, X, Y); if (f) { front.push([p, ph, f]); continue; } if (b >= STATIC_END) continue; spots.push([p, k + t.ph * 3 + (w || 0) | 0, b]); count.set(b, (count.get(b) || 0) + 1); }
       }
       const fam = b => { for (const k in SLOT) if (b >= SLOT[k][0] && b < SLOT[k][0] + SLOT[k][1]) return k; }, bases = [];
       const reach = o.reach || 1;
@@ -229,7 +232,7 @@
       for (const [p, k, b] of spots) { let q = -1, m = reach + 1; bases.forEach((v, i) => { const d = Math.abs(v - b); if (d < m && fam(v) === fam(b)) m = d, q = i; }); if (q >= 0) this.px[p] = o.slots[q] + ((k % 8) + 8) % 8; }
       /* front(slot, x, y) names an 8-slot sign range, so drops also cross lit signs */
       for (const [p, k, f] of front) this.px[p] = f + ((k % 8) + 8) % 8;
-      const overlays = bases.map((base, i) => ({ base, lo: o.slots[i], rate: o.rate, name: o.name, a: o.a || 1, ink: o.ink, tail: o.tail || 0 })).concat(this.signs);
+      const overlays = bases.map((base, i) => ({ base, lo: o.slots[i], rate: o.rate, name: o.name, a: o.a || 1, ink: o.ink, tail: o.tail || 0, quiet: o.quiet })).concat(this.signs);
       return Object.assign({ px: this.px, overlays }, meta);
     }
   }

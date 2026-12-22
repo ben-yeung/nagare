@@ -90,8 +90,68 @@
   };
   function glyph(p, k, x, y, f) { const g = KANA[k]; for (let i = 0; i < 49; i++) if (g[i] === '#') f(x + i % 7, y + (i / 7 | 0)); }
 
+  /* Small figures, built like people and left without faces. Seated from behind:
+     head, neck, shoulders, elbows out to the counter, hips on the stool, shins
+     down to the floor. k hair, s skin, l c d coat from lit to shaded, p trousers,
+     o shoes, w and v whites, a apron, r band, x chopsticks, n noodles */
+  const DINER = {
+    man: ['....kkkkkk....', '...kkkkkkkk...', '...kkkkkkkk...', '...kkkkkkkk...', '...skkkkkks...', '....kkkkkk....', '.....ssss.....', '...llccccdd...', '..lccccccccd..', '.lcccccccccdd.', '.lcdcccccdccd.', 'lccdcccccdcccd', 'lcd.lccccc.dcd', '.dd.lccccc.dd.', '....lccccd....', '....lccccd....', '....dddddd....', '...pppppppp...', '..pppppppppp..', '..pppppppppp..'],
+    bun: ['.....kkkk.....', '.....kkkk.....', '....kkkkkk....', '...kkkkkkkk...', '...kkkkkkkk...', '...kkkkkkkk...', '....kkkkkk....', '.....ssss.....', '....rrrrrr....', '...lrrrrrrd...', '..lccccccccd..', '..lcdccccdcd..', '.lcd.lcccc.dcd', '.dd..lcccc..dd', '.....lcccd....', '....lccccd....', '....lccccd....', '...lcccccdd...', '..lccccccccd..', '..dccccccccd..'],
+    eat: ['....kkkkkk........', '...kkkkkkkk..x....', '...kkkkkkkk...x.x.', '...kkkkkkkk...sxx.', '...skkkkkks..ssx..', '....kkkkkk..dcsn..', '.....ssss..ddc.n..', '...llccccdddc..n..', '..lccccccccd..wwww', '.lcccccccccd..bbbb', '.lcdcccccdd...bbbb', 'lccdccccccd....bb.', 'lcd.lccccc........', '.dd.lccccc........', '....lccccd........', '....lccccd........', '....dddddd........', '...pppppppp.......', '..pppppppppp......', '..pppppppppp......'],
+  };
+  const CHEF = ['....wwwwww.......', '...wwwwwwww......', '...rrrrrrrr......', '...ksssssskr.....', '...ssssssss......', '...ssssssss......', '....ssssss.......', '.....tttt........', '...wwwttwww......', '..wwwwwwwwwwv....', '.wwwwwwwwwwwwv...', '.wwvwwwwwwwvwwv..', 'wwv.wwwwwww.vwwss', 'wwv.aaaaaaa..vsss', '.ss.aaaaaaa......', '.sssaaaaaaa......', '..ssaaaaaaa......', '....aaaaaaa......'];
+  function person(p, rows, x, y, coat) {
+    const ink = { k: ['ink', 0], s: ['glow', .62], t: ['glow', .42], w: ['glow', 1], v: ['glow', .72], a: ['far', .15], r: ['small red', .6], b: ['small red', .75], x: ['wood', 1], n: ['glow', .95], p: ['mid', .06], o: ['ink', 0], i: ['far', .4], h: ['far', .1], g: ['rock', .7] };
+    rows.forEach((l, j) => [...l].forEach((c, i) => { if (c === '.') return; const [n, t] = ink[c] || [coat[0], coat[{ l: 1, c: 2, d: 3 }[c]]]; p.dot(x + i, y + j, n, t, 0); }));
+  }
+  const stool = (p, x) => { p.rect(x - 5, 155, 11, 2, 'small red', (u, v) => .75 - v * .5); for (const s of [-4, 4]) p.rect(x + s, 157, 1, 7, 'ink', 0); p.rect(x - 4, 161, 9, 1, 'ink', 0); };
+  function seated(p, kind, x, coat) {
+    for (const s of [-6, 4]) { p.rect(x + s, 155, 3, 7, 'mid', .06); p.rect(x + s - (s < 0 ? 1 : 0), 162, 4, 2, 'ink', 0); } stool(p, x); person(p, DINER[kind], x - 7, 135, coat);
+  }
+  /* Steam: rises because each row up holds the next slot of its own small cycle */
+  const steam = (p, x, y, h, s) => { for (let j = 0; j < h; j++) { const c = x + Math.sin(j * .55 + s) * (1 + j * .1), w = .8 + j * .09; for (let i = -Math.ceil(w); i <= w; i++) if (hash(i + s, j, 9) > .25 + j / h * .5) p.set(c + i, y - j, 152 + (Math.floor(j * .9 + i + 40) & 7)); } };
+
+  /* The ramen counter, open to the street */
+  function ramenBar(p, x0, x1) {
+    const w = x1 - x0;
+    p.rect(x0, 124, w, 23, 'glow', (u, v) => .37 - Math.abs(u - .5) * .2 + v * .05, .9); p.rect(x0, 124, w, 2, 'glow', .12);
+    /* kitchen wall: shelf of bowls and bottles on one side, paper menus on the other */
+    p.rect(x0, 134, 42, 1, 'wood', .75); for (let k = 0; k < 4; k++) { const x = x0 + 3 + k * 6; for (let j = 0; j < 3; j++) p.rect(x + (j & 1), 133 - j * 2, 5 - (j & 1) * 2, 1, 'glow', .95 - j * .1); }
+    for (let k = 0; k < 4; k++) { const x = x0 + 28 + k * 3; p.rect(x, 129, 2, 5, k % 2 ? 'leaf' : 'wood', .35); p.rect(x, 128, 1, 1, 'small red', .5); }
+    for (let k = 0; k < 3; k++) { const x = x1 - 22 + k * 7; p.rect(x, 126, 4, 9, 'glow', .95); for (let j = 1; j < 8; j += 2) p.dot(x + 1 + hash(k, j) * 2, 126 + j, 'ink', 0); p.dot(x + 1, 127, 'small red', .5, 0); }
+    /* stock pot on the range, basket of noodles going in */
+    const px = x0 + 73; p.rect(px - 7, 137, 15, 10, 'stone', (u, v) => .95 - Math.abs(u - .3) * .9 - v * .2, .3); p.rect(px - 8, 136, 17, 1, 'stone', 1); p.rect(px - 7, 135, 15, 1, 'ink', 0);
+    person(p, CHEF, px - 28, 128); p.line(px - 12, 140, px - 2, 134, 'wood', .8); p.rect(px - 3, 133, 6, 3, 'glow', (u, v, i, j) => (i + j) % 2 ? .95 : .7, 0);
+    /* counter: lit top, plank front, foot rail */
+    p.rect(x0, 146, w, 1, 'glow', 1); p.rect(x0, 147, w, 2, 'wood', (u, v) => .95 - v * .5); p.rect(x0, 149, w, 14, 'glow', (u, v, i, j) => .26 - v * .16 - (i % 8 === 7 ? .16 : 0), .5); p.rect(x0, 163, w, 1, 'ink', 0);
+    const bowl = x => { p.rect(x - 4, 142, 9, 1, 'glow', 1); p.rect(x - 4, 143, 9, 2, 'small red', .7); p.rect(x - 2, 145, 5, 1, 'small red', .4); p.rect(x - 2, 141, 5, 1, 'glow', .8); };
+    steam(p, px, 133, 9, 2); bowl(x0 + 60); steam(p, x0 + 60, 140, 7, 5);
+    seated(p, 'man', x0 + 13, ['far', .75, .35, .1]); seated(p, 'bun', x0 + 36, ['ground', .85, .5, .25]); stool(p, x0 + 62); seated(p, 'eat', x0 + 89, ['rock', .75, .48, .24]); steam(p, x0 + 99, 142, 5, 7);
+  }
+
+  /* Seated in profile, facing right; mirrored for the friend across the table */
+  const SIDE = ['...kkkkk.......', '..kkkkkkk......', '..kkkksss......', '..kkkssss......', '..kkkssss......', '...ksssss......', '....sss........', '...lccc........', '..lccccc.......', '..lcccccc......', '..lccdcccc.....', '..lcccddccccss.', '..lccccddddcss.', '..lccccc.......', '..lccccc.......', '..dccccccc.....', '..pppppppppp...', '..ppppppppppp..', '..dppppppppppp.', '..........ppp..', '..........ppp..', '..........ppp..', '..........ppp..', '..........ppp..', '..........oooo.'];
+  const MAKER = ['....iiiiii....', '...iiiiiiii...', '...ksssssskii.', '...ssssssss.i.', '...ssssssss...', '....ssssss....', '.....tttt.....', '...iiwttwii...', '..iiiiwwiiii..', '.iiiiiiiiiiii.', '.iihiiiiiihii.', '.iihwwwwwwhii.', '.ss.wwwwww.ss.', '.ss.wwwwww.ss.'];
+
+  /* The soba house: a maker rolling dough up front, a table for two inside */
+  function sobaRoom(p, x0, x1, y0) {
+    const w = x1 - x0, fl = 163;
+    p.rect(x0, y0, w, fl - y0, 'glow', (u, v) => .4 - Math.abs(u - .62) * .26 - v * .1, .9); p.rect(x0, fl - 2, w, 3, 'wood', .35, .4);
+    p.rect(x0, 148, w, 1, 'wood', .55); for (let x = x0 + 34; x < x1; x += 7) p.rect(x, 149, 1, 12, 'glow', .16);
+    /* paper menus over the table */
+    for (let k = 0; k < 2; k++) { const x = x0 + 46 + k * 6; p.rect(x, y0 + 10, 4, 9, 'glow', .95); for (let j = 1; j < 8; j += 2) p.dot(x + 1 + hash(k, j, 3) * 2, y0 + 10 + j, 'ink', 0); }
+    /* the maker at the board */
+    person(p, MAKER, x0 + 5, 132); p.rect(x0, 146, 29, 1, 'glow', 1); p.rect(x0, 147, 29, 2, 'wood', (u, v) => .95 - v * .5); p.rect(x0, 149, 29, 14, 'glow', (u, v, i) => .26 - v * .16 - (i % 8 === 7 ? .16 : 0), .5); p.rect(x0 + 28, 146, 1, 17, 'ink', 0);
+    p.rect(x0 + 6, 145, 12, 1, 'glow', .95); p.rect(x0 + 2, 144, 20, 1, 'wood', .7); for (const x of [5, 16]) p.rect(x0 + x, 143, 3, 2, 'glow', .62); for (let j = 0; j < 3; j++) p.rect(x0 + 23, 145 - j * 2, 5, 1, 'wood', .8);
+    /* two friends, one tray of noodles each */
+    const sit = (x, coat, flip, old) => { const rows = SIDE.map(l => (flip ? [...l].reverse().join('') : l).replace(/k/g, old ? 'g' : 'k')); p.rect(x + (flip ? 5 : 1), 157, 9, 1, 'wood', .8); for (const s of [2, 8]) p.rect(x + s + (flip ? 4 : 0), 158, 1, 5, 'ink', 0); person(p, rows, x, 138, coat); };
+    sit(x0 + 30, ['ground', .85, .55, .25], false); sit(x0 + 55, ['far', .75, .4, .12], true, true);
+    p.rect(x0 + 43, 152, 14, 1, 'wood', 1); p.rect(x0 + 43, 153, 14, 1, 'wood', .4); p.rect(x0 + 49, 154, 2, 9, 'ink', 0);
+    for (const x of [x0 + 45, x0 + 51]) { p.rect(x, 151, 5, 1, 'small red', .5); p.rect(x + 1, 150, 3, 1, 'stone', .9); }
+  }
+
   function yokocho() {
-    const p = new Pic(37), yw = 166;
+    const p = new Pic(37), yw = 166; p.tone('small red', 144, 'red', true); p.tone('soba banner', 160, 'far'); p.signs.push({ lo: 152, name: 'steam', rate: 5, sign: ['#fff4cc', '#fff0bc', '#ffe2a0', '#f8c878', '#f0b060', '#f8c878', '#ffe2a0', '#fff0bc'] });
     p.sky(130); p.disc(300, 30, 12, (x, y) => p.set(x, y, 141)); p.cloud(292, 36, 44, 3, .5); p.cloud(100, 20, 70, 4, .42); p.cloud(200, 50, 60, 3, .6);
     p.ridge(x => 72 + fbm(x / 50, 3, 2) * 26, 'far', .15, .9, 4, 130); p.forest(x => 92 + noise(x / 40, 2, 4) * 10, 'mid', .1, .7, 15, 4);
     p.pagoda(203, 98, 1.5); p.rect(176, 122, 74, 45, 'mid', (u, v) => .35 - v * .3, 1); p.rect(180, 140, 66, 26, 'wood', (u, v, i, j) => (i % 6 === 0 || j === 0 ? .5 : .22) - v * .1, .6); p.rect(178, 137, 70, 3, 'stone', .45, .5); p.rect(188, 126, 9, 7, 'glow', .6, 1); p.rect(212, 124, 7, 9, 'glow', .5, 1); p.blob(236, 134, 13, 9, 'leaf', .03, .6); p.blob(186, 136, 9, 5, 'leaf', .03, .6); p.blob(184, 100, 16, 9, 'bloom', .05, .85); p.blob(222, 101, 16, 8, 'leaf', .05, .7);
@@ -110,32 +170,30 @@
       for (let i = 0; i <= o.posts; i++) p.rect(x + 4 + i * (w - 11) / o.posts, g0, 3, yw - g0, 'wood', u => .5 - u * .3);
       p.rect(x, yw - 5, w, 5, 'stone', .2, 1);
     };
-    house(-14, 98, 62, { win: 4, posts: 3, dark: 2 }); house(97, 80, 74, { win: 3, posts: 3, dark: 0 }); house(246, 150, 54, { win: 6, posts: 5, dark: 4 });
+    house(-14, 98, 62, { win: 4, posts: 3, dark: 2 }); house(97, 80, 66, { win: 3, posts: 3, dark: 0 }); house(246, 150, 54, { win: 6, posts: 5, dark: 4 });
     const cloth = (x, y, w, h, name, t, n) => p.rect(x, y, w, h, name, (u, v, i) => i % Math.floor(w / n) === 0 ? 0 : t - v * .12 + Math.sin(i * .9) * .06, .4);
-    /* empty stools at the ramen counter */
-    for (let i = 0; i < 4; i++) { const x = 264 + i * 25; p.rect(x - 4, 155, 9, 2, 'red', .5); p.rect(x - 3, 157, 1, 8, 'ink', 0); p.rect(x + 3, 157, 1, 8, 'ink', 0); }
-    p.rect(252, 148, 130, 2, 'wood', .8); cloth(251, 109, 140, 15, 'red', .55, 7);
+    ramenBar(p, 253, 356); p.rect(356, 124, 3, 42, 'wood', .4); cloth(251, 109, 140, 15, 'red', .55, 7);
     ['ra', '-', 'me', 'n'].forEach((k, i) => { const x = 276 + i * 20; if (k === '-') p.rect(x, 115, 8, 1, 'glow', 1); else glyph(p, k, x, 112, (a, b) => p.dot(a, b, 'glow', 1, 0)); });
-    cloth(103, 128, 68, 13, 'far', .2, 5); glyph(p, 'so', 118, 131, (a, b) => p.dot(a, b, 'glow', 1, 0)); glyph(p, 'ba', 146, 131, (a, b) => p.dot(a, b, 'glow', 1, 0));
+    sobaRoom(p, 101, 173, 124); cloth(101, 120, 72, 12, 'soba banner', .4, 5); glyph(p, 'so', 118, 122, (a, b) => p.dot(a, b, 'glow', 1, 0)); glyph(p, 'ba', 146, 122, (a, b) => p.dot(a, b, 'glow', 1, 0));
     cloth(-8, 116, 84, 12, 'mid', .55, 5);
     p.rect(48, 145, 20, 18, 'ground', (u, v) => .6 - u * .3); p.rect(47, 143, 22, 3, 'ground', .85);
     /* upright signs, lit */
-    const sign = (x, y, ks) => { const h = ks.length * 9 + 4; p.rect(x - 2, y - 2, 13, h + 3, 'ink', 0); p.rect(x - 1, y - 1, 11, h + 1, 'glow', (u, v) => .95 - v * .12, .5); ks.forEach((k, i) => glyph(p, k, x + 1, y + 1 + i * 9, (a, b) => p.dot(a, b, 'red', .35, 0))); };
-    sign(237, 82, ['ra', '|', 'me', 'n']); sign(84, 98, ['sake']);
+    const sign = (x, y, ks, red) => { const h = ks.length * 9 + 4; p.rect(x - 2, y - 2, 13, h + 3, 'ink', 0); p.rect(x - 1, y - 1, 11, h + 1, 'glow', (u, v) => .95 - v * .12, .5); ks.forEach((k, i) => glyph(p, k, x + 1, y + 1 + i * 9, (a, b) => p.dot(a, b, red, .35, 0))); };
+    sign(237, 82, ['ra', '|', 'me', 'n'], 'red'); sign(84, 98, ['sake'], 'small red');
     /* power pole */
     p.rect(224, 44, 3, yw - 44, 'wood', u => .4 - u * .3); p.rect(214, 50, 23, 2, 'wood', .4); p.rect(217, 58, 17, 2, 'wood', .35); p.rect(227, 62, 5, 9, 'stone', u => .6 - u * .4);
     for (const [x0, y0, x1, y1, d] of [[215, 50, -5, 36, 13], [235, 50, 390, 40, 10], [217, 58, -5, 50, 13], [233, 58, 390, 48, 9]]) for (let i = 0; i <= 230; i++) { const f = i / 230; p.set(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * 3.14) * d, 0); }
-    const L = [[2, 122], [30, 122], [57, 122], [92, 132], [178, 134], [254, 138], [276, 131], [326, 131], [376, 131]];
+    const L = [[2, 122], [30, 122], [57, 122], [92, 126], [178, 126], [249, 138], [370, 131]];
     L.forEach(([x, y], i) => { p.line(x, y - 11, x, y - 6, 'ink', 0); p.lantern(x, y, i === 5 ? 6 : 4, i === 5 ? 9 : 6, i * 3); });
     /* wet street */
     p.rect(0, yw, W, 3, 'stone', u => .45, 1);
     for (let y = yw + 3; y < H; y++) for (let x = 0; x < W; x++) p.dot(x, y, 'rock', .2 + (noise(x / 5, y / 1.6, 3) - .5) * .24, .8);
     p.water((x, y) => y > yw + 3 && fbm(x / 30, y / 7, 12) > .47 && .8, 'shimmer', 7);
     p.reflect(yw + 3, H, () => true, .72);
-    for (let i = 0; i < 22; i++) { const y = 176 + p.r() * 38; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'river', .28, i, 1.5); }
+    for (let i = 0; i < 22; i++) { const y = 176 + p.r() * 38; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'shimmer', .28, i, 1.5); }
     for (let i = 0; i < 6; i++) p.mist(330 + i * 4, 60 - i * 8, 10 + i * 3, 9, .5, i);
     for (let i = 0; i < 150; i++) p.trail(p.r() * 420, -20 + p.r() * 60, -.6, 4, 0, 50, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
-    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'Noodle shops in the rain. The reflections hold still. Moving water shows through the gaps between them.', over: { slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5 } });
+    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'The soba house and the ramen counter stay open in the rain. Steam rises from the pot and the bowls, and the wet lane carries the light.', over: { quiet: 'windows', slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5, dry: (x, y) => y < 164 && (x > 252 && x < 357 && y > 123 || x > 100 && x < 173 && y > 131) } });
   }
 
   function yuki() {
@@ -179,7 +237,7 @@
     /* snowed-over shrubs in front */
     p.blob(66, 216, 26, 9, 'leaf', 0, .5); p.blob(62, 210, 24, 6, 'snow', .45, 1); p.blob(360, 214, 22, 6, 'snow', .4, 1);
     for (let i = 0; i < 90; i++) p.trail(p.r() * 400 - 10, -10 + p.r() * 24, -.35 + p.r() * .5, 2.2 + p.r() * .5, 1.7, 110, i % 4 ? [[0, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]], p.r() * 30);
-    return p.finish({ id: 'yuki', ja: '雪', kana: 'Yuki', en: 'Snow village', season: 'winter', hour: 21, note: 'Thatched farmhouses under steady snow. No flake moves. A white spot is passed along a path of matching blues.', over: { slots: DROPS.concat([]), name: 'snow', rate: 5, reach: 2 } });
+    return p.finish({ id: 'yuki', ja: '雪', kana: 'Yuki', en: 'Snow village', season: 'winter', hour: 21, note: 'Thatched farmhouses under steady snow. No flake moves. A white spot is passed along a path of matching blues.', over: { quiet: true, slots: DROPS.concat([]), name: 'snow', rate: 5, reach: 2 } });
   }
 
   N.SCENES = { taki, umi, yokocho, yuki };
