@@ -86,6 +86,7 @@
   const KANA = {
     ra: '.#####........#######......#.....#.....#...##....', '|': '...#......#......#......#......#......#......#...', me: '.....#......#...#..#....###.....##....#..#.##....', n: '##.....' + '..#...#' + '......#' + '.....#.' + '....#..' + '..##...' + '##.....',
     so: '#.....#' + '.#....#' + '.#...#.' + '.....#.' + '....#..' + '...#...' + '.##....', ba: '....#.#' + '..#..#.' + '..#.#..' + '.#..#..' + '.#...#.' + '#....#.' + '#.....#',
+    o: '..#..#.' + '#####.#' + '..#....' + '..####.' + '.##...#' + '#.#...#' + '.##.##.', de: '#######' + '...##..' + '..#.#.#' + '..#....' + '..#....' + '..##...' + '...###.', nn: '...#...' + '...#...' + '..#....' + '..##...' + '.#..#..' + '.#..#.#' + '#...##.',
     sake: '#.#####' + '...#.#.' + '#.#####' + '..##.##' + '.##...#' + '#.#####' + '#.#####',
   };
   function glyph(p, k, x, y, f) { const g = KANA[k]; for (let i = 0; i < 49; i++) if (g[i] === '#') f(x + i % 7, y + (i / 7 | 0)); }
@@ -101,7 +102,7 @@
   };
   const CHEF = ['....wwwwww.......', '...wwwwwwww......', '...rrrrrrrr......', '...ksssssskr.....', '...ssssssss......', '...ssssssss......', '....ssssss.......', '.....tttt........', '...wwwttwww......', '..wwwwwwwwwwv....', '.wwwwwwwwwwwwv...', '.wwvwwwwwwwvwwv..', 'wwv.wwwwwww.vwwss', 'wwv.aaaaaaa..vsss', '.ss.aaaaaaa......', '.sssaaaaaaa......', '..ssaaaaaaa......', '....aaaaaaa......'];
   function person(p, rows, x, y, coat) {
-    const ink = { k: ['ink', 0], s: ['glow', .62], t: ['glow', .42], w: ['glow', 1], v: ['glow', .72], a: ['far', .15], r: ['small red', .6], b: ['small red', .75], x: ['wood', 1], n: ['glow', .95], p: ['mid', .06], o: ['ink', 0], i: ['far', .4], h: ['far', .1], g: ['rock', .7] };
+    const ink = { k: ['ink', 0], s: ['glow', .62], t: ['glow', .42], w: ['glow', 1], v: ['glow', .72], a: ['far', .15], r: ['small red', .6], b: ['small red', .75], x: ['wood', 1], n: ['glow', .95], p: ['mid', .06], o: ['ink', 0], i: ['far', .4], h: ['far', .1], g: ['rock', .7], y: ['glow', .78] };
     rows.forEach((l, j) => [...l].forEach((c, i) => { if (c === '.') return; const [n, t] = ink[c] || [coat[0], coat[{ l: 1, c: 2, d: 3 }[c]]]; p.dot(x + i, y + j, n, t, 0); }));
   }
   const stool = (p, x) => { p.rect(x - 5, 155, 11, 2, 'small red', (u, v) => .75 - v * .5); for (const s of [-4, 4]) p.rect(x + s, 157, 1, 7, 'ink', 0); p.rect(x - 4, 161, 9, 1, 'ink', 0); };
@@ -150,6 +151,34 @@
     for (const x of [x0 + 45, x0 + 51]) { p.rect(x, 151, 5, 1, 'small red', .5); p.rect(x + 1, 150, 3, 1, 'stone', .9); }
   }
 
+  /* Standing in profile, beer raised; mirrored for the friend. y beer */
+  const TOAST = ['...kkkkk.......', '..kkkkkkk......', '..kkkksss......', '..kkkssss......', '..kkkssss......', '...ksssss......', '....sss.....www', '...lccc....syyy', '..lccccc..cdyyy', '..lcccccccdsyyy', '..lccdccccd....', '..lccdcccd.....', '..lccccc.......', '..lccccc.......', '..lcccccd......', '..lcccccd......', '..dccccdd......', '...pppppp......', '...pppppp......', '...pppppp......', '...pppppp......', '...pppppp......', '...pppppp......', '...pppppp......', '...ppp.pp......', '...ppp.pp......', '...ppp.pp......', '...ppp.pp......', '...ppp.pp......', '...ppp.pp......', '...ppp.pp......', '...ooo.ooo.....'];
+  const GRILLER = ['....kkkkkk....', '...rrrrrrrr...', '...kssssssk...', '...ssssssss...', '...ssssssss...', '....ssssss....', '.....tttt.....', '...iiwttwii...', '..iiiiwwiiii..', '.iiiiiiiiiiii.', '.iihiiiiiihiis', '.iihwwwwwwh.ss', '.ss.wwwwww....', '.ss.wwwwww....'];
+
+  /* The standing bar: oden simmering and skewers on the coals, beer at a barrel */
+  function odenBar(p, x0, x1, y0) {
+    const w = x1 - x0, fl = 163;
+    p.rect(x0, y0, w, fl - y0, 'glow', (u, v) => .38 - Math.abs(u - .45) * .22 - v * .04, .9);
+    /* sake bottles over the pot, menus by the grill */
+    p.rect(x0, 135, 17, 1, 'wood', .6);
+    for (let k = 0; k < 5; k++) { const x = x0 + 1 + k * 3; p.rect(x, 130, 2, 5, k % 3 === 1 ? 'glow' : k % 2 ? 'leaf' : 'wood', k % 3 === 1 ? .9 : .32); p.rect(x, 129, 1, 1, 'ink', 0); }
+    for (let k = 0; k < 2; k++) { const x = x0 + 34 + k * 6; p.rect(x, y0 + 5, 4, 9, 'glow', .95); for (let j = 1; j < 8; j += 2) p.dot(x + 1 + hash(k, j, 8) * 2, y0 + 5 + j, 'ink', 0); }
+    person(p, GRILLER, x0 + 18, 133);
+    p.rect(x0, 146, w, 1, 'glow', 1); p.rect(x0, 147, w, 2, 'wood', (u, v) => .95 - v * .5); p.rect(x0, 149, w, 14, 'glow', (u, v, i) => .26 - v * .16 - (i % 8 === 7 ? .16 : 0), .5); p.rect(x0, fl, w, 1, 'ink', 0);
+    /* oden: egg, radish, fishcake and tofu in a steel tray of broth */
+    p.rect(x0 + 1, 142, 17, 4, 'stone', (u, v) => .95 - u * .4 - v * .2, .3); p.rect(x0 + 2, 142, 15, 1, 'wood', .35);
+    for (const [x, n, q] of [[2, 'glow', 1], [3, 'glow', 1], [5, 'wood', .75], [6, 'wood', .75], [8, 'snow', .9], [9, 'snow', .9], [11, 'glow', .6], [12, 'glow', .6], [14, 'glow', 1], [15, 'glow', 1]]) p.rect(x0 + x, 141, 1, 2, n, q); p.rect(x0 + 6, 138, 1, 3, 'wood', 1); p.rect(x0 + 12, 138, 1, 3, 'wood', 1);
+    steam(p, x0 + 9, 139, 5, 3);
+    /* skewers over the coals */
+    p.rect(x0 + 26, 143, 16, 3, 'ink', 0); for (let i = 0; i < 14; i++) p.rect(x0 + 27 + i, 144, 1, 1, 'glow', hash(i, 4, 6) > .5 ? .6 : .25);
+    for (let k = 0; k < 5; k++) { const x = x0 + 27 + k * 3; p.rect(x, 141, 2, 2, 'glow', k % 2 ? .02 : .16); p.rect(x, 140, 1, 1, 'wood', 1); }
+    steam(p, x0 + 33, 139, 5, 11);
+    /* two friends, a barrel and a plate */
+    for (const x of [x0 + 47, x0 + 66]) p.rect(x - 1, fl, 9, 1, 'ink', 0);
+    p.rect(x0 + 55, 151, 9, 12, 'wood', (u, v, i, j) => j === 2 || j === 9 ? .1 : .75 - Math.abs(u - .35) * .6, .3); p.rect(x0 + 53, 150, 13, 1, 'wood', 1); p.rect(x0 + 56, 149, 7, 1, 'glow', 1); p.rect(x0 + 57, 148, 5, 1, 'glow', .1);
+    person(p, TOAST, x0 + 44, 131, ['rock', .8, .5, .22]); person(p, TOAST.map(l => [...l].reverse().join('')), x0 + 60, 131, ['far', .75, .42, .12]);
+  }
+
   function yokocho() {
     const p = new Pic(37), yw = 166; p.tone('small red', 144, 'red', true); p.tone('soba banner', 160, 'far'); p.signs.push({ lo: 152, name: 'steam', rate: 5, sign: ['#fff4cc', '#fff0bc', '#ffe2a0', '#f8c878', '#f0b060', '#f8c878', '#ffe2a0', '#fff0bc'] });
     p.sky(130); p.disc(300, 30, 12, (x, y) => p.set(x, y, 141)); p.cloud(292, 36, 44, 3, .5); p.cloud(100, 20, 70, 4, .42); p.cloud(200, 50, 60, 3, .6);
@@ -175,8 +204,7 @@
     ramenBar(p, 253, 356); p.rect(356, 124, 3, 42, 'wood', .4); cloth(251, 109, 140, 15, 'red', .55, 7);
     ['ra', '-', 'me', 'n'].forEach((k, i) => { const x = 276 + i * 20; if (k === '-') p.rect(x, 115, 8, 1, 'glow', 1); else glyph(p, k, x, 112, (a, b) => p.dot(a, b, 'glow', 1, 0)); });
     sobaRoom(p, 101, 173, 124); cloth(101, 120, 72, 12, 'soba banner', .4, 5); glyph(p, 'so', 118, 122, (a, b) => p.dot(a, b, 'glow', 1, 0)); glyph(p, 'ba', 146, 122, (a, b) => p.dot(a, b, 'glow', 1, 0));
-    cloth(-8, 116, 84, 12, 'mid', .55, 5);
-    p.rect(48, 145, 20, 18, 'ground', (u, v) => .6 - u * .3); p.rect(47, 143, 22, 3, 'ground', .85);
+    odenBar(p, 0, 77, 124); cloth(-8, 116, 85, 12, 'soba banner', .28, 5); ['o', 'de', 'nn'].forEach((k, i) => glyph(p, k, 13 + i * 27, 118, (a, b) => p.dot(a, b, 'glow', 1, 0)));
     /* upright signs, lit */
     const sign = (x, y, ks, red) => { const h = ks.length * 9 + 4; p.rect(x - 2, y - 2, 13, h + 3, 'ink', 0); p.rect(x - 1, y - 1, 11, h + 1, 'glow', (u, v) => .95 - v * .12, .5); ks.forEach((k, i) => glyph(p, k, x + 1, y + 1 + i * 9, (a, b) => p.dot(a, b, red, .35, 0))); };
     sign(237, 82, ['ra', '|', 'me', 'n'], 'red'); sign(84, 98, ['sake'], 'small red');
@@ -193,7 +221,7 @@
     for (let i = 0; i < 22; i++) { const y = 176 + p.r() * 38; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'shimmer', .28, i, 1.5); }
     for (let i = 0; i < 6; i++) p.mist(330 + i * 4, 60 - i * 8, 10 + i * 3, 9, .5, i);
     for (let i = 0; i < 150; i++) p.trail(p.r() * 420, -20 + p.r() * 60, -.6, 4, 0, 50, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
-    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'The soba house and the ramen counter stay open in the rain. Steam rises from the pot and the bowls, and the wet lane carries the light.', over: { quiet: 'windows', slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5, dry: (x, y) => y < 164 && (x > 252 && x < 357 && y > 123 || x > 100 && x < 173 && y > 131) } });
+    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'An oden bar, a soba house and a ramen counter stay open in the rain. Steam rises from the pots and bowls, and the wet lane carries the light.', over: { quiet: 'windows', slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5, dry: (x, y) => y < 164 && (x > 252 && x < 357 && y > 123 || x > 100 && x < 173 && y > 131 || x < 77 && y > 127) } });
   }
 
   function yuki() {
