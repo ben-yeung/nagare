@@ -113,6 +113,22 @@ function drawRow() { const lo = [...base.slice(168 * 3, 168 * 3 + 3)], hi = [...
   [...$('row').children].forEach((b, i) => { const t = at(i - s) * (1 - f) + at(i - s - 1) * f, c = N.mix(lo, hi, t); b.style.background = `rgb(${c.map(Math.round)})`; b.style.color = c[0] * .3 + c[1] * .59 + c[2] * .11 > 120 ? '#000' : '#fff'; }); }
 function drawRanges() { for (const c of $('ranges').querySelectorAll('canvas')) { const x = c.getContext('2d'); for (let i = 0; i < +c.dataset.n; i++) { x.fillStyle = rgb(pal, +c.dataset.lo + i); x.fillRect(i, 0, 1, 1); } } }
 
+/* The name goes back to the top. Already here, so scroll instead of reloading. New-tab clicks still open the page */
+$('home').addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); if (location.hash) history.pushState(null, '', location.pathname + location.search); scrollTo(0, 0); });
+/* A page can't show through its own scrollbar, so with a mouse the browser's bar is hidden and this
+   handle floats over the page instead. Scrolling itself stays native */
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  const root = document.documentElement, bar = document.createElement('div'), grip = document.createElement('i'); bar.id = 'bar-y'; bar.setAttribute('aria-hidden', 'true'); bar.append(grip); document.body.append(bar); root.classList.add('own-bar');
+  let size = 0, from = null; const room = () => root.scrollHeight - innerHeight, go = (y, behavior) => scrollTo({ top: y, behavior });
+  const place = () => { const r = room(); bar.hidden = r < 2; size = Math.max(40, innerHeight * innerHeight / root.scrollHeight); grip.style.height = size + 'px'; grip.style.transform = `translateY(${r > 0 ? scrollY / r * (innerHeight - size) : 0}px)`; };
+  addEventListener('scroll', place, { passive: true }); addEventListener('resize', place); new ResizeObserver(place).observe(document.body); place();
+  bar.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); if (e.target !== grip) return go(scrollY + (e.clientY < grip.getBoundingClientRect().top ? -1 : 1) * innerHeight * .9, 'smooth'); from = e.clientY - grip.getBoundingClientRect().top; bar.setPointerCapture(e.pointerId); bar.dataset.drag = ''; });
+  bar.addEventListener('pointermove', e => { if (from !== null) go((e.clientY - from) / (innerHeight - size) * room(), 'instant'); });
+  for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, () => { from = null; delete bar.dataset.drag; });
+}
+/* Panels hide their own scrollbar. Mark which end has more, so the CSS can fade it */
+const more = e => { e.toggleAttribute('data-up', e.scrollTop > 2); e.toggleAttribute('data-down', e.scrollHeight - e.clientHeight - e.scrollTop > 2); };
+for (const e of document.querySelectorAll('.rail,aside')) { const o = new ResizeObserver(() => more(e)); o.observe(e); for (const c of e.children) o.observe(c); e.addEventListener('scroll', () => more(e), { passive: true }); }
 const seen = new Set(); const watch = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id); wake(); });
 for (const id of ['stage', 'scenes', 'how', 'mscroll']) watch.observe($(id));
 let dirty = true, last = 0, tick = 0, running = false;

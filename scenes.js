@@ -213,15 +213,24 @@
     for (const [x0, y0, x1, y1, d] of [[215, 50, -5, 36, 13], [235, 50, 390, 40, 10], [217, 58, -5, 50, 13], [233, 58, 390, 48, 9]]) for (let i = 0; i <= 230; i++) { const f = i / 230; p.set(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * 3.14) * d, 0); }
     const L = [[2, 122], [30, 122], [57, 122], [92, 126], [178, 126], [249, 138], [370, 131]];
     L.forEach(([x, y], i) => { p.line(x, y - 11, x, y - 6, 'ink', 0); p.lantern(x, y, i === 5 ? 6 : 4, i === 5 ? 9 : 6, i * 3); });
-    /* wet street */
-    p.rect(0, yw, W, 3, 'stone', u => .45, 1);
-    for (let y = yw + 3; y < H; y++) for (let x = 0; x < W; x++) p.dot(x, y, 'rock', .2 + (noise(x / 5, y / 1.6, 3) - .5) * .24, .8);
-    p.water((x, y) => y > yw + 3 && fbm(x / 30, y / 7, 12) > .47 && .8, 'shimmer', 7);
-    p.reflect(yw + 3, H, () => true, .72);
-    for (let i = 0; i < 22; i++) { const y = 176 + p.r() * 38; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'shimmer', .28, i, 1.5); }
+    /* a dry pavement under the eaves with a kerb, then the wet street, which mirrors everything above it */
+    p.rect(0, yw, W, 4, 'stone', (u, v, i, j) => (j === 0 ? .5 : .4) - (i % 24 === 23 ? .15 : 0), .6); p.rect(0, yw + 4, W, 2, 'stone', (u, v, i, j) => j ? .12 : .62, .5);
+    const K = yw + 6;
+    for (let y = K; y < H; y++) for (let x = 0; x < W; x++) p.dot(x, y, 'rock', .2 + (noise(x / 5, y / 1.6, 3) - .5) * .24, .8);
+    p.water((x, y) => y >= K && fbm(x / 30, y / 7, 12) > .47 && .8, 'shimmer', 7);
+    p.reflect(K, H, () => true, .72);
+    const curb = p.px.slice(0, K * W); for (let i = 0; i < 22; i++) { const y = 178 + p.r() * 36; p.ripples(p.r() * W, y, 5 + (y - 170) * .16, 'shimmer', .28, i, 1.5); } p.px.set(curb);
+    /* the few lamp reflections share the lanterns' range, which frees one for the splashes */
+    for (let i = K * W; i < p.px.length; i++) if (p.px[i] >= 208 && p.px[i] < 216) p.px[i] -= 8;
+    /* a drop lands: a spark jumps, then one bright ring runs outward and fades. Eight colors do it,
+       seven resting as dark water. Rings are bigger toward us, and no two neighbors land together */
+    p.signs.push({ lo: 208, name: 'rain splashes', rate: 8, base: 184, a: .85, tail: .4 });
+    for (let i = 0; i < 40; i++) { const row = i % 5, cx = Math.round((Math.floor(i / 5) + .5 + (row % 2 ? .25 : -.25) + (p.r() - .5) * .4) * W / 8), cy = K + 3 + row * 8 + Math.round(p.r() * 5), r = 3.6 + (cy - K) * .1, o = Math.floor(p.r() * 8), hit = (x, y, k) => y >= K && p.set(x, y, 208 + (k + o) % 8);
+      for (let y = -Math.ceil(r * .36); y <= r * .36; y++) for (let x = -Math.ceil(r); x <= r; x++) { const d = Math.hypot(x, y / .36) / r; if (d <= 1 && d > .2 && hash(cx + x, cy + y, 9) > .12) hit(cx + x, cy + y, 1 + Math.floor(d * 5.99)); }
+      hit(cx, cy, 0); hit(cx, cy - 1, 0); hit(cx - 1, cy - 2, 1); hit(cx + 1, cy - 2, 1); if (r > 5.5) { hit(cx, cy - 2, 0); hit(cx - 2, cy - 3, 2); hit(cx + 2, cy - 3, 2); } }
     for (let i = 0; i < 6; i++) p.mist(330 + i * 4, 60 - i * 8, 10 + i * 3, 9, .5, i);
     for (let i = 0; i < 150; i++) p.trail(p.r() * 420, -20 + p.r() * 60, -.6, 4, 0, 50, [[0, 0], [0, 1], [0, 2], [0, 3, -1]], p.r() * 30);
-    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'An oden bar, a soba house and a ramen counter stay open in the rain. Steam rises from the pots and bowls, and the wet lane carries the light.', over: { quiet: 'windows', slots: DROPS, name: 'rain', rate: 15, reach: 3, a: .42, tail: .5, dry: (x, y) => y < 164 && (x > 252 && x < 357 && y > 123 || x > 100 && x < 173 && y > 131 || x < 77 && y > 127) } });
+    return p.finish({ id: 'yokocho', ja: '雨', kana: 'Ame', en: 'Rain on the lane', season: 'spring', hour: 22, note: 'An oden bar, a soba house and a ramen counter stay open in the rain. Steam rises from the pots and bowls, and the wet lane carries the light.', over: { quiet: 'windows', slots: [...DROPS, 168], bases: [4, 11, 112, 102, 37, 28], swap: b => b > 60 && b < 69 ? 37 : b, name: 'rain', rate: 15, reach: 4, a: .42, tail: .5, dry: (x, y) => y >= yw + 4 || y > 114 && (x < 90 || x > 91 && x < 186 || x > 238) /* the eaves keep rain off the shops and pavement, and streaks over the street would spoil the mirror */ } });
   }
 
   function yuki() {

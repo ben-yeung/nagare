@@ -224,12 +224,12 @@
       const o = meta.over || { slots: [], name: '', rate: 0 }, front = [], spots = [], count = new Map();
       for (const t of this.trails) for (let k = 0; k < t.len; k++) {
         const [x, y] = (t.at ? t.at(k) : [t.x + t.dx * k + Math.sin(k * .42 + t.ph) * t.sway, t.y + t.dy * k]).map(Math.round);
-        for (const [i, j, w] of t.shape) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || o.dry && o.dry(X, Y)) continue; const p = Y * W + X, b = this.px[p], ph = k + t.ph * 3 + (w || 0) | 0, f = o.front && o.front(b, X, Y); if (f) { front.push([p, ph, f]); continue; } if (b >= STATIC_END) continue; spots.push([p, k + t.ph * 3 + (w || 0) | 0, b]); count.set(b, (count.get(b) || 0) + 1); }
+        for (const [i, j, w] of t.shape) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || o.dry && o.dry(X, Y)) continue; const p = Y * W + X, b = o.swap ? o.swap(this.px[p]) : this.px[p], ph = k + t.ph * 3 + (w || 0) | 0, f = o.front && o.front(b, X, Y); if (f) { front.push([p, ph, f]); continue; } if (b >= STATIC_END && !(o.over || []).some(lo => b >= lo && b < lo + 8)) continue; spots.push([p, k + t.ph * 3 + (w || 0) | 0, b]); count.set(b, (count.get(b) || 0) + 1); }
       }
-      const fam = b => { for (const k in SLOT) if (b >= SLOT[k][0] && b < SLOT[k][0] + SLOT[k][1]) return k; }, bases = [];
+      const fam = b => { for (const k in SLOT) if (b >= SLOT[k][0] && b < SLOT[k][0] + SLOT[k][1]) return b < STATIC_END ? k : b; return b; }, bases = (o.bases || []).slice(); /* a scene may name its backgrounds itself */
       const reach = o.reach || 1;
       while (bases.length < o.slots.length) { let best = -1, bs = 0; for (const [b] of count) { if (bases.some(q => Math.abs(q - b) <= reach && fam(q) === fam(b))) continue; let n = 0; for (let d = -reach; d <= reach; d++) if (fam(b + d) === fam(b)) n += (count.get(b + d) || 0) / (1 + Math.abs(d) * .3); if (n > bs) bs = n, best = b; } if (best < 0) break; bases.push(best); }
-      for (const [p, k, b] of spots) { let q = -1, m = reach + 1; bases.forEach((v, i) => { const d = Math.abs(v - b); if (d < m && fam(v) === fam(b)) m = d, q = i; }); if (q >= 0) this.px[p] = o.slots[q] + ((k % 8) + 8) % 8; }
+      for (const [p, k, b] of spots) { let q = -1, m = (o.exact || []).includes(fam(b)) ? 1 : reach + 1; bases.forEach((v, i) => { const d = Math.abs(v - b); if (d < m && fam(v) === fam(b)) m = d, q = i; }); if (q >= 0) this.px[p] = o.slots[q] + ((k % 8) + 8) % 8; }
       /* front(slot, x, y) names an 8-slot sign range, so drops also cross lit signs */
       for (const [p, k, f] of front) this.px[p] = f + ((k % 8) + 8) % 8;
       const overlays = bases.map((base, i) => ({ base, lo: o.slots[i], rate: o.rate, name: o.name, a: o.a || 1, ink: o.ink, tail: o.tail || 0, quiet: o.quiet })).concat(this.signs);

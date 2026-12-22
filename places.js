@@ -281,9 +281,46 @@
     for (const X of [-6.75, -4.45, -2.3]) for (let z = 17.2; z > 12.9; z -= .02) for (let k = -.06; k <= .06; k += .015) { const [x, y] = at(X + k, 0, z); paint(x, y, .74); }
     parkedCar(p, at, -6.42, 13.75, p.tone('car', 160, 'bloom'));
 
-    /* petals cross the sky and stay above the roof */
-    for (let i = 0; i < 9; i++) p.trail(-20 + i * 38 + p.r() * 20, 4 + p.r() * 50, 1.5 + p.r() * .5, .34, 1.6, 80, [[0, 0], [1, 0]], p.r() * 9);
-    return p.finish({ id: 'lawson', ja: '富', kana: 'Fuji', en: 'Lawson under Fuji', season: 'spring', hour: 16.6, note: 'A convenience store in Fujikawaguchiko, with Mount Fuji rising over its roof. The store glows at every hour. Clouds and puddles do the moving.', over: { slots: [216, 224, 232, 240, 248], name: 'petals', rate: 5, reach: 2, a: 1, ink: 91 } });
+    /* The viewer stands under another cherry, and one bough reaches in over the lot. It is
+       grown, not placed: every limb leaves its parent at an angle, tapers, and bends down
+       more as it thins. Blossom sits on the twigs. Bloom slots, so it turns with the season */
+    const before = p.px.slice(), wood = [], tufts = [];
+    const grow = (x, y, a, len, w, bend, order) => { const side = p.r() < .5 ? -1 : 1, forks = order ? 2 : 6;
+      for (let s = 0; s < len; s++) { const f = s / len; wood.push([x, y, a, w * (1 - f * .82)]);
+        a += bend * (.4 + f * 1.2) * Math.cos(a) + (noise(s / 5, w * 9, 21) - .5) * .06; x += Math.cos(a); y += Math.sin(a);
+        if (order < 2 && s && s % Math.round(len / (forks + 1)) === 0) { const up = Math.round(s / (len / (forks + 1))) % 2 ? -side : side; grow(x, y, a + up * (.5 + p.r() * .35), len * (order ? .5 : .27) * (1.15 - f * .4), w * (1 - f * .82) * .55, .035, order + 1); }
+        if (order && s > len * .3 && s % 6 === 0 || !order && f > .72 && s % 7 === 0) tufts.push([x, y, 4.5 + p.r() * 3 - order * .5]); }
+      tufts.push([x, y, 4 + p.r() * 2]); };
+    /* three limbs fan out of the corner: along the top, across the middle, and down the edge to the roof */
+    grow(-8, -1, .13, 132, 4.2, .005, 0); grow(-8, 4, .47, 94, 4.6, .0062, 0); grow(-6, 24, .8, 76, 3.2, .0072, 0);
+    for (const [x, y, r] of [[2, 1, 9], [18, 1, 8], [36, 1, 8], [58, 1, 7], [76, 1, 7], [93, 1, 6], [3, 16, 8], [28, 11, 8], [48, 10, 7], [2, 32, 7], [8, 44, 6], [58, 12, 9], [70, 12, 8], [66, 24, 8], [52, 26, 9], [44, 40, 8], [58, 38, 7], [80, 24, 6], [36, 26, 8], [82, 8, 9], [86, 18, 8], [90, 28, 7], [76, 33, 7], [32, 44, 8], [46, 52, 7]]) tufts.push([x, y, r]);
+    for (const [x, y, r] of tufts) p.blob(x - 1, y + 1, r * 1.15, r * .8, 'bloom', .02, .5, 2, 1);
+    for (const [x, y, a, w] of wood) for (let d = -w / 2; d <= w / 2; d += .5) p.dot(x - Math.sin(a) * d, y + Math.cos(a) * d, 'wood', .5 - d / (w + 1) * .7 + (hash(x | 0, y | 0, 4) - .5) * .2, .4);
+    for (const [x, y, r] of tufts) if (p.r() < .8) p.blob(x + (p.r() - .5) * 5, y - 1 + (p.r() - .5) * 4, r * .8, r * .58, 'bloom', .2, 1, 2, 1);
+    const bough = p.px.map((v, i) => v !== before[i] ? 1 : 0);
+    /* wind: some lit blossom sits in a range that hands a highlight along, tip by tip */
+    p.signs.push({ lo: 168, name: 'wind in the leaves', rate: 3.5, like: 'bloom', wave: [.5, .56, .66, .8, 1, .82, .66, .56] });
+    for (let y = 0; y < 118; y++) for (let x = 0; x < 160; x++) { const v = p.at(x, y); if (bough[y * W + x] && v >= 84 && v < 91 && noise(x / 5, y / 4, 17) > .5) p.set(x, y, 168 + (Math.floor(x * .32 + y * .2 + noise(x / 9, y / 9, 8) * 5) & 7)); }
+    /* Petals leave from the tree's own outline. Walk it from the wall to the outermost leaf and let
+       one go every few pixels from each underside with open sky below, the middle sprays as well as
+       the lowest, so they fill the sky between the leaves and Fuji. They
+       pass the roof and sign, and stop there or at Fuji's slope: none cross the mountain */
+    const eaves = x => { let y = 96; while (y > 0 && !bough[y * W + x]) y--; return y; };
+    let tip = 160; while (tip > 0 && eaves(tip) < 12) tip--;
+    const slope = (x, y) => y >= FT && Math.abs(x - FX) < 8 + 132 * Math.pow(cl((y - FT) / (FB - FT)), 1.28);
+    const from = []; for (let x = 1; x < tip; x += 4) { const x0 = Math.min(tip, Math.round(x + p.r() * 4)), low = eaves(x0); from.push([x0, low - 1]);
+      for (let y = low - 1, open = 0; y > 8; y--) { if (!bough[y * W + x0]) open++; else { if (open > 9) from.push([x0, y - 1]); open = 0; } } }
+    /* Eight colors repeat a leaf every eight steps of its path. Small steps make that a stream, so
+       these take long ones: only two or three leaves share a path, far apart, and the many paths
+       are out of step with each other. The slant would leave the left edge bare, so some drift in */
+    from.push([-24, 40], [-17, 58], [-10, 50], [-5, 68], [-1, 76]);
+    for (const [x0, y0] of from) { const near = p.r() < .5, vy = near ? 2 + p.r() * .9 : 1.5 + p.r() * .5, vx = vy * (.2 + p.r() * .4), ph = p.r() * 6.3, amp = 1.5 + p.r() * 2.5, w = .5 + p.r() * .6;
+      const at = k => [x0 + k * vx + (Math.sin(k * w + ph) - Math.sin(ph)) * amp, y0 + k * vy]; let len = 0; while (at(len)[1] < 118 && !(at(len)[1] < 97 && slope(...at(len)))) len++;
+      p.trails.push({ len, ph: p.r() * 9, shape: near ? p.r() < .5 ? [[0, 0], [1, 0]] : [[0, 0], [1, 0], [1, 1]] : [[0, 0]], at }); }
+    /* some have settled on the roof and the wet lot */
+    for (let i = 0; i < 34; i++) { const x = 8 + p.r() * p.r() * 150; p.dot(x, 96 + (p.r() < .3), 'bloom', .5 + p.r() * .4, 0); if (p.r() < .7) p.dot(x + 1, 96, 'bloom', .7, 0); }
+    for (let i = 0; i < 40; i++) { const x = p.r() * 150, y = 184 + p.r() * 30; if (p.at(x, y) < 61) { p.dot(x, y, 'bloom', .45 + p.r() * .4, 0); p.dot(x + 1, y, 'bloom', .6, 0); } }
+    return p.finish({ id: 'lawson', ja: '富', kana: 'Fuji', en: 'Lawson under Fuji', season: 'spring', hour: 16.6, note: 'A convenience store in Fujikawaguchiko, with Mount Fuji rising over its roof. The store glows at every hour. Clouds and puddles do the moving.', over: { bases: [8, 11, 14, 17, 22, 112, 146], dry: (x, y) => bough[y * W + x] || y > 117 || y === 105 || y < 97 && slope(x, y) || x > 172, over: [144], exact: ['stone'], slots: [216, 224, 232, 240, 248, 200, 208], name: 'petals', rate: 3.6, reach: 1, a: 1, ink: 88 } });
   }
 
   /* Chuo-dori from the crossing. Real sizes in metres: the avenue is 44 wide,
