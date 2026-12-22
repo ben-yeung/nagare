@@ -118,11 +118,12 @@
     /* Signs bring their own eight colours. They glow, so the hour barely dims them */
     const sign = h => { const c = hex(h); return T.map ? grad(T.map, .08 + lum(c) * .9) : themeId === 'noon' ? mix(c, [205, 222, 226], .16) : themeId === 'dawn' ? mix(c, [255, 190, 180], .1) : c; };
     /* Ink wash is black with one red, like a painter's seal. A scene picks what earns it:
-       "seal" lists sign colours, and a "like" range copies a ramp everywhere else */
+       "seal" lists sign colours, and a "like" range copies a ramp everywhere else.
+       "dye" gives the upper four slots of a copy a cloth colour of their own */
     const seal = t => grad(ALBEDO.red, t);
     /* Drops copy the paint under them, so they come after the signs they may cross */
     const still = o => o.like || o.sign ? 0 : 1;
-    for (const o of [...overlays || []].sort((a, b) => still(a) - still(b))) if (o.like) { const [lo, n] = SLOT[o.like]; for (let i = 0; i < 8; i++) put(o.lo + i, T.red ? o.ink ? grad(T.map, lum(grad(ALBEDO[o.like], i / 7))) : seal(.1 + i / 7 * .85) : get(lo + Math.round(i / 7 * (n - 1)))); }
+    for (const o of [...overlays || []].sort((a, b) => still(a) - still(b))) if (o.like) { const [lo, n] = SLOT[o.like]; for (let i = 0; i < 8; i++) put(o.lo + i, o.dye && i > 3 ? T.red ? seal(.1 + (i - 4) / 7 * .85) : lit(hex(o.dye[i - 4])) : T.red ? o.ink ? grad(T.map, lum(grad(ALBEDO[o.like], i / 7))) : seal(.1 + i / 7 * .85) : get(lo + Math.round(i / 7 * (n - 1)))); }
     else if (o.sign) o.sign.forEach((h, i) => put(o.lo + i, T.red && o.seal && o.seal.includes(i) ? seal(.3 + lum(hex(h)) * .75) : o.day ? lit(hex(h)) : sign(h))); /* day: takes the light of the hour, like paint */
     else for (let i = 0; i < 8; i++) {
       const b = get(o.base), d = o.ink ? get(o.ink) : drop;
@@ -163,7 +164,7 @@
       let any = false; for (let i = lo; i < lo + n; i++) any = any || used[i];
       if (any) list.push({ name: k, lo, n, rate: RATE[k] * (scene.rates && scene.rates[k] || 1) });
     }
-    scene.overlays.forEach((o, i) => list.push(o.like ? { name: o.name, lo: o.lo, n: 8, rate: 0, like: o.like, ink: o.ink } : o.sign ? { name: o.name, lo: o.lo, n: 8, rate: o.rate, sign: o.sign, day: o.day, seal: o.seal, quiet: o.quiet } : { name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate, quiet: o.quiet }));
+    scene.overlays.forEach((o, i) => list.push(o.like ? { name: o.name, lo: o.lo, n: 8, rate: 0, like: o.like, ink: o.ink, dye: o.dye } : o.sign ? { name: o.name, lo: o.lo, n: 8, rate: o.rate, sign: o.sign, day: o.day, seal: o.seal, quiet: o.quiet } : { name: o.name + ' ' + (i + 1), lo: o.lo, n: 8, rate: o.rate, quiet: o.quiet }));
     return list;
   }
   /* Draw indexes through the palette into an ImageData */

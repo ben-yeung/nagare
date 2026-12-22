@@ -22,6 +22,53 @@
   const PHONES = ['...rrrrrr...', '..rrrrrrrr..', '.rr......rr.', '.r........r.', '.r........r.', 'bbb......bbb', 'bbbb....bbbb', 'bwbb....bbwb', 'bwbb....bbwb', 'bbbb....bbbb', 'bbb......bbb', '............'];
   const sprite = (rows, x, y, f, z = 1) => rows.forEach((l, j) => [...l].forEach((c, i) => { if (c !== '.') box(x + i * z, y + j * z, z, z, (a, b) => f(a, b, c)); }));
 
+  /* What a shop has on its shelves, from the store's own two sets of eight colours. Each hue is
+     three of them, light, mid and dark, so goods are lit from the front left and turn away on
+     the right. A product fills a few places side by side, as it does in a real shop */
+  function stock(A, B, hues) {
+    const put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]), WHITE = [[0, 0], [1, 0], [1, 1]], DARK = [1, 2];
+    const pick = (a, b, s) => hues[Math.floor(hash(a, b, s) * hues.length)];
+    /* one item, as [tone, hue] at (i, j) in a w by h space; nothing means the shelf shows */
+    const ITEMS = {
+      can: [3, (i, j) => j === 0 ? [1, 2] : [i === 0 ? 0 : i === 1 ? 1 : 2, j === 2 ? 1 : 0]],
+      bottle: [3, (i, j, h) => j === 0 ? i === 1 && [1, 1] : [i === 0 ? 0 : i === 1 ? 1 : 2, j === h - 2 ? 1 : 0]],
+      box: [5, (i, j, h) => i === 4 ? [2, 0] : j === 0 ? [0, 0] : i > 0 && i < 3 && j > 0 && j < h - 1 ? [i - 1, 1] : [1, 0]],
+      bag: [5, (i, j, h) => j === 0 ? [i % 2, 0] : j === h - 1 && (i === 0 || i === 4) ? 0 : i === 2 && j < h - 1 ? [1, 1] : [i === 0 ? 0 : i > 2 ? 2 - (i + j) % 2 : 1, 0]],
+      cup: [4, (i, j, h) => j === 0 ? [i > 2 ? 1 : 0, 2] : j === h - 1 && i === 3 ? 0 : [i === 0 ? 0 : i === 3 ? 2 : 1, j === 2 ? 1 : 0]],
+      rice: [5, (i, j, h) => Math.abs(i - 2) > j * 2.4 / (h - 1) + .1 ? 0 : j > h - 3 && i > 0 && i < 4 && i !== 3 ? [2, 3] : [i > 2 ? 1 : 0, 2]],
+    };
+    /* a shelf: shade under the board above, goods, then the lit rail with its price tags */
+    const shelf = (x0, y0, w, h, s, kinds, back = 1) => {
+      box(x0, y0, w, h, (x, y, i, j) => j === h - 1 ? A(x, y, 0) : B(x, y, j === 0 ? 2 : j === 1 && (x + y) % 2 ? 2 : back));
+      for (let x = x0, n = 0; x < x0 + w; n++) {
+        const left = x0 + w - x, kind = kinds[Math.floor(hash(n, y0, s) * kinds.length)], [iw, f] = ITEMS[left < 6 && left < ITEMS[kind][0] ? 'can' : kind], a = pick(n, y0, s + 1), b = pick(n, y0, s + 2), many = iw > 4 ? 1 + (hash(n, y0, s + 3) > .55) : 2 + Math.floor(hash(n, y0, s + 3) * 2.4), H = h - 2, end = x0 + w;
+        if (x + iw > end) break;
+        for (let k = 0; k < many && x + iw <= end; k++, x += iw) { if (k && hash(x, y0, s + 4) > .95) continue; /* sold */
+          box(x, y0 + 1, iw, H, (X, Y, i, j) => { const q = f(i, j, H); if (q) put(X, Y, [a, b === a ? WHITE : b, WHITE, [DARK, DARK, [1, 7]]][q[1]][q[0]]); }); }
+        if (x - 2 > x0) { put(x - 3, y0 + h - 1, n % 3 ? [0, 6] : [0, 5]); put(x - 2, y0 + h - 1, [1, 1]); }
+        if (iw > 3 && hash(n, y0, s + 5) > .5) x++;
+      } };
+    /* a cooler: lit header, two shelves of drinks, framed doors with a gleam across the glass */
+    const cooler = (x0, y0, w, s) => {
+      box(x0, y0, w, 1, (x, y) => A(x, y, 0));
+      for (let k = 0; k * 15 < w; k++) { const x = x0 + k * 15, d = Math.min(15, w - k * 15); shelf(x, y0 + 1, d - 1, 6, s + k, ['bottle', 'can', 'bottle'], 0); shelf(x, y0 + 7, d - 1, 6, s + k + 40, ['bottle', 'can', 'cup'], 0);
+        box(x + d - 1, y0, 1, 13, (X, Y) => B(X, Y, 2)); box(x + d - 2, y0 + 5, 1, 4, (X, Y) => B(X, Y, 1)); for (let j = 1; j < 6; j++) if (d > 9) A(x + 8 - j, y0 + j, 0); } };
+    /* magazines face out in two tiers. A cover is a wash from light to dark, a masthead, a picture
+       and a line or two of type; each leans a shadow on the next, and a wire lip holds the row */
+    const magazines = (x0, y0, w, h, s) => { const T = Math.floor((h - 1) / 2);
+      box(x0, y0, w, h, (x, y) => B(x, y, 2));
+      for (let t = 0; t < 2; t++) for (let k = 0; k * 7 < w; k++) { const n = k * 3 + t * 4 + s, c = hues[n % hues.length], o = hues[(n + 2) % hues.length], kind = (k + t * 2 + s) % 4, up = hash(k, t, s + 3) > .7 ? 1 : 0;
+        box(x0 + k * 7, y0 + 1 + t * T - (t ? up : 0), Math.min(7, w - k * 7), T - 1 + (t ? up : 0), (x, y, i, j) => {
+          if (i === 6) return B(x, y, 2); if (j === 0 && i < 6) return put(x, y, i === 5 ? c[1] : c[0]);
+          if (j < 3) return put(x, y, j === 1 ? i > 0 && i < 5 && hash(i, k, s + t) > .25 ? WHITE[0] : c[1] : c[1]);
+          const v = (i + (j - 3) * 1.4) / 11, wash = c[v + ((x & 1) * 2 + (y & 1) * (3 - (x & 1) * 4)) * .11 > .62 ? 2 : v < .12 ? 0 : 1];
+          if (kind === 0) return put(x, y, j - 3 >= Math.abs(i - 3) ? j === 3 ? WHITE[0] : o[i > 3 ? 2 : 1] : wash); /* a mountain */
+          if (kind === 1) return put(x, y, Math.hypot(i - 2.5, j - 4.5) < 1.7 ? o[i > 2 ? 1 : 0] : wash); /* a sun, or a dish */
+          if (kind === 2) return put(x, y, j % 2 && i > 0 && i < 5 - (j > 4) ? WHITE[0] : wash); /* all type */
+          put(x, y, i > 2 && j < 6 ? o[i > 4 ? 2 : i > 3 ? 1 : 0] : i < 2 && j % 2 ? WHITE[0] : wash); }); } /* a photo beside type */
+      for (let t = 1; t < 3; t++) box(x0, y0 + t * T, w, 1, (x, y, i) => i % 7 === 6 ? B(x, y, 1) : A(x, y, i % 7 === 1 ? 0 : 1)); };
+    return { shelf, cooler, magazines };
+  }
   /* Proportions follow real suburban stores: about four times as wide as tall,
      a slim lit sign band, bright ceiling, goods only in the lower half */
   function konbini() {
@@ -58,17 +105,30 @@
     box(L - 4, 88, R - L + 8, 20, (x, y, i, j) => (i % 35 === 34 ? (j < 4 ? A(x, y, 7) : B(x, y, 1)) : j < 3 ? A(x, y, 2) : j === 3 ? A(x, y, 0) : j > 17 ? A(x, y, 3) : A(x, y, j > 14 && (x + y) % 2 ? 1 : 0)));
     box(97, 91, 104, 15, (x, y) => A(x, y, 0)); write('ながれマート', 104, 90, (x, y) => { if (y < 106) A(x, y, 3); });
     for (let i = 0; i < 17; i++) for (const [k, c] of [[0, 2], [5, 3]]) { const y = 95 + k + Math.sin(i / 17 * 6.283) * 1.5; A(84 + i, y, c); A(84 + i, y + 1, c); }
-    const g0 = 109, g1 = 161;
+    const g0 = 109, g1 = 161, shop = stock(A, B, [[[1, 6], [0, 5], [1, 2]], [[1, 3], [0, 6], [0, 4]], [[1, 5], [0, 3], [0, 7]], [[1, 4], [0, 2], [1, 7]], [[1, 3], [1, 4], [0, 2]], [[0, 6], [0, 4], [0, 5]], [[1, 6], [1, 6], [0, 5]], [[0, 0], [1, 5], [0, 3]]]);
     box(L + 2, g0, R - L - 4, g1 - g0, (x, y, i, j) => {
       if (j < 11) { const q = (j - 1) % 4; return q < 2 && j > 0 && (i + j * 3) % 30 < 22 ? A(x, y, 0) : A(x, y, 1); } /* rows of ceiling lights */
-      if (j < 25) return (i % 52 < 2) ? B(x, y, 0) : (x + y) % 2 && j > 18 ? B(x, y, 3) : A(x, y, 1);
-      if (j < 36) { const c = i % 13; return c === 12 || j === 25 ? B(x, y, 1) : (j - 25) % 5 === 0 ? A(x, y, 0) : c % 3 === 2 ? B(x, y, 0) : put(x, y, good(i / 3 | 0, (j - 25) / 5 | 0, 2)); } /* chiller wall */
-      const c = i % 40, q = (j - 36) % 7; if (c > 35) return A(x, y, 1); return q === 0 ? A(x, y, 0) : q === 6 ? B(x, y, 1) : c % 4 === 3 ? B(x, y, 0) : q === 1 && hash(i >> 2, j, 8) > .5 ? B(x, y, 0) : put(x, y, good(i >> 2, (j - 36) / 7 | 0, 5)); });
+      if (j < 23) return i % 52 < 2 ? B(x, y, 0) : j === 11 ? B(x, y, 0) : (x + y) % 2 && j > 18 ? B(x, y, 3) : A(x, y, 1);
+      B(x, y, j < 50 ? 0 : 2); });
+    shop.cooler(L + 2, 132, 220, 5);
+    for (let k = 0, x = L + 2; x < 236; k++, x += 40) for (let n = 0; n < 2; n++) shop.shelf(x, 145 + n * 7, Math.min(37, 236 - x), 7, 21 + k, n ? ['bag', 'box', 'bottle'] : ['box', 'cup', 'can', 'rice']);
+    for (let x = L + 39; x < 236; x += 40) box(x, 145, 3, 14, (X, Y, i) => i === 0 ? A(X, Y, 0) : B(X, Y, i === 1 ? 0 : 1));
+    /* signs hung over the aisles */
+    for (const [x, c] of [[52, 3], [186, 2], [148, 3]]) { box(x + 1, 120, 1, 4, (X, Y) => B(X, Y, 1)); box(x + 8, 120, 1, 4, (X, Y) => B(X, Y, 1)); box(x, 124, 10, 5, (X, Y, i, j) => j === 4 ? B(X, Y, 1) : A(X, Y, j % 2 && i > 1 && i < 8 && (i + j) % 4 ? 0 : c)); }
     /* counter on the right: menu boards, hot case, till */
-    box(236, 120, 82, 41, (x, y, i, j) => j < 10 ? (i % 20 > 17 ? A(x, y, 1) : j < 1 || j > 8 ? A(x, y, 5) : j > 5 ? A(x, y, 0) : A(x, y, hash(i >> 2, j >> 1, 9) > .55 ? [5, 4][i % 2] : 6)) : j < 25 ? A(x, y, 1) : j < 27 ? A(x, y, 0) : j < 30 ? A(x, y, 2) : B(x, y, i % 18 === 17 ? 1 : 0));
-    box(286, 131, 24, 14, (x, y, i, j) => i === 0 || i === 23 || j === 0 ? B(x, y, 2) : j === 7 ? A(x, y, 0) : p.dot(x, y, 'glow', (i + j * 1.3) % 9 < 3 ? .92 : .74, .3)); box(252, 136, 12, 9, (x, y, i, j) => j < 6 ? B(x, y, j && i && i < 11 ? 5 : 7) : B(x, y, 2));
-    /* magazine rack, spines to the street */
-    box(L + 3, 142, 62, 19, (x, y, i, j) => j === 0 || j === 9 ? A(x, y, 0) : i % 6 === 5 ? B(x, y, 2) : (j % 9) < 4 && i % 6 > 0 && i % 6 < 4 ? put(x, y, good(i / 6 | 0, j / 9 | 0, 31)) : put(x, y, good(i / 6 | 0, j / 9 | 0, 30)));
+    box(236, 120, 82, 41, (x, y, i, j) => { const c = i % 20;
+      if (j < 10) return c > 17 ? A(x, y, 1) : j < 1 || j > 8 ? A(x, y, 5) : c < 7 ? Math.hypot((c - 3) * .8, j - 4.5) < 2.4 ? A(x, y, j < 4 ? 6 : c > 3 ? 5 : 4) : A(x, y, 0) : j > 6 ? A(x, y, j === 7 && c % 3 ? 5 : 0) : j % 2 && hash(i >> 1, j, 9) > .3 ? A(x, y, [5, 7][i / 20 & 1]) : A(x, y, 6);
+      if (j < 25) return j === 10 ? B(x, y, 0) : A(x, y, 1); if (j < 27) return A(x, y, 0); if (j < 30) return A(x, y, 2);
+      /* the counter front, panelled, with the lip's shadow on it */
+      return B(x, y, i % 18 === 17 || j === 30 ? 1 : i % 18 === 0 ? 3 : j < 33 && (x + y) % 2 ? 1 : j > 37 && (x + y) % 2 ? 1 : 0); });
+    /* packs behind the till, a hot case of skewers and buns, a coffee machine */
+    box(238, 132, 12, 13, (x, y, i, j) => i === 0 || i === 11 || j === 0 || j === 12 ? B(x, y, 1) : j % 4 === 0 ? A(x, y, 0) : j % 4 === 3 ? B(x, y, 2) : i % 2 ? A(x, y, [5, 0, 3, 6, 2][(i >> 1) + (j >> 2) * 2 % 5] || 0) : B(x, y, 0));
+    box(286, 131, 24, 14, (x, y, i, j) => { if (i === 0 || i === 23 || j === 0) return B(x, y, 2); if (j === 1) return A(x, y, 0); if (j === 7 || j === 13) return j === 7 && i % 5 === 2 ? A(x, y, 5) : A(x, y, 0); if (i + j === 14 || i + j === 15) return B(x, y, 3);
+      if (j < 7) { const q = i % 4; return j === 2 || q === 3 ? B(x, y, 3) : q === 1 && j === 3 ? B(x, y, 1) : A(x, y, q === 0 ? 6 : q === 1 ? 4 : 5); } const q = i % 6; return j < 9 || q === 5 || j === 9 && (q === 0 || q === 4) ? B(x, y, 3) : A(x, y, j === 9 ? 0 : q < 2 ? 6 : q > 3 || j === 12 ? 5 : 4); });
+    box(253, 135, 12, 10, (x, y, i, j) => j < 7 ? B(x, y, !j || !i || i === 11 || j === 6 ? 7 : i + j < 7 ? 3 : i > 6 && j % 2 ? 0 : 5) : B(x, y, j === 7 ? 1 : i % 2 ? 1 : 2));
+    box(268, 133, 7, 12, (x, y, i, j) => j === 0 ? B(x, y, 1) : i === 6 ? B(x, y, 7) : j < 4 ? (j === 2 && i > 0 && i < 5 ? A(x, y, i === 4 ? 5 : 6) : B(x, y, 2)) : j < 10 && i > 0 && i < 5 ? (j > 6 && i > 1 && i < 4 ? A(x, y, 0) : B(x, y, 7)) : B(x, y, 2));
+    /* magazine rack, covers to the street */
+    shop.magazines(L + 2, 142, 64, 19, 33);
     /* hanging posters and a cash machine sign */
     const poster = (x, y, w, h, a, b, c) => box(x, y, w, h, (X, Y, i, j) => A(X, Y, i === 0 || j === 0 || i === w - 1 || j === h - 1 ? 0 : j > h * .6 ? (j % 2 && i > 1 && i < w - 2 ? b : 0) : Math.hypot(i - w / 2, j - h * .32) < w * .28 ? c : a));
     poster(158, 112, 10, 13, 5, 5, 0); poster(174, 112, 10, 13, 2, 3, 0); poster(206, 112, 10, 13, 5, 2, 0); poster(220, 112, 10, 13, 3, 3, 0);
@@ -78,7 +138,11 @@
     p.rect(L, g1, R - L, yw - g1, 'stone', (u, v) => .5 - v * .3, .5); p.rect(L, 108, R - L, 1, 'ink', 0);
     /* entrance: sliding doors, off to one side as they usually are */
     box(84, 112, 58, yw - 112, (x, y, i, j) => { if (j < 7) return j === 0 || j === 6 ? p.dot(x, y, 'stone', .3, 0) : A(x, y, j === 3 && i % 5 < 3 && i > 14 && i < 44 ? 3 : 0); const e = i % 29; if (e < 1 || e > 27 || i < 2 || i > 55) return p.dot(x, y, 'stone', .55, 0);
-      if (j > 50) return A(x, y, (x + y) % 2 ? 1 : 0); if (j > 28 && j < 32) return A(x, y, i % 6 < 3 ? 2 : 0); if (j > 16 && j < 48 && (i > 5 && i < 17 || i > 41 && i < 53)) { const q = (j - 16) % 8; return q === 0 ? A(x, y, 0) : q === 7 ? B(x, y, 1) : i % 4 === 3 ? B(x, y, 0) : put(x, y, good(i >> 2, (j - 16) >> 3, 14)); } A(x, y, j < 12 ? 0 : 1); });
+      if (j > 50) return A(x, y, (x + y) % 2 ? 1 : 0); if (j > 28 && j < 32) return A(x, y, i % 6 < 3 ? 2 : 0); if (j > 38) return j === 39 ? B(x, y, 1) : Math.abs((i - 29) / (j - 29)) % .5 < .06 || j === 43 ? B(x, y, 0) : A(x, y, (x + y) % 2 ? 1 : 0); A(x, y, j < 12 ? 0 : 1); });
+    /* through the doors: drinks along the far wall, an aisle down each side, the mat's green stripe on the glass */
+    shop.cooler(103, 127, 9, 61); shop.cooler(114, 127, 9, 66);
+    for (const x of [87, 124]) { for (let n = 0; n < 4; n++) shop.shelf(x, 126 + n * 7, 15, 7, x + n, n % 2 ? ['bag', 'box'] : ['cup', 'rice', 'box']); box(x === 87 ? 102 : 123, 126, 1, 28, (X, Y) => B(X, Y, 1)); }
+    box(85, 140, 56, 3, (x, y, i) => i > 0 && i < 55 && (i < 27 || i > 29) && A(x, y, i % 6 < 3 ? 2 : 0));
     p.rect(110, 136, 1, 14, 'ink', 0); p.rect(115, 136, 1, 14, 'ink', 0);
 
     /* Drinks machines, from life: lit window over three racks, a rail of buttons
@@ -179,8 +243,7 @@
       { lo: 144, name: 'store', rate: 0, seal: [4, 5], sign: ['#fbfdff', '#f1e6cc', '#1d43b2', '#ea7fae', '#ff8a2e', '#dc2a3a', '#ffd84e', '#1a2638'] },
       { lo: 152, name: 'shelves', rate: 0, sign: ['#cdbf9f', '#94897a', '#565a66', '#fff0c0', '#78b86c', '#6fa6dc', '#ee9aa6', '#2c3444'] },
     ];
-    const A = pen(p, 144), B = pen(p, 152), put = (x, y, q) => (q[0] ? B : A)(x, y, q[1]);
-    const good = (x, y, s) => { const h = hash(x, y, s); return h < .14 ? [0, 5] : h < .28 ? [0, 6] : h < .36 ? [0, 2] : h < .46 ? [0, 0] : h < .56 ? [0, 4] : h < .7 ? [1, 4] : h < .82 ? [1, 5] : h < .92 ? [1, 6] : [1, 3]; };
+    const A = pen(p, 144), B = pen(p, 152);
     p.sky(128); p.cloud(70, 74, 74, 2, .82); p.cloud(330, 62, 60, 2, .8); p.cloud(150, 30, 60, 1, .5);
 
     /* Fuji from the north: broad flanks, flat crater, snow running down the gullies */
@@ -212,21 +275,32 @@
     p.rect(0, 118, 316, 1, 'ink', 0);
 
     /* inside: tube lights, a warm wall, tall coolers, then goods on low shelves */
-    const X0 = 49, X1 = 299;
+    const X0 = 49, X1 = 299, shop = stock(A, B, [[[1, 6], [0, 5], [1, 2]], [[1, 3], [0, 6], [0, 4]], [[1, 5], [0, 2], [0, 7]], [[1, 3], [1, 4], [1, 2]], [[0, 6], [0, 4], [0, 5]], [[1, 6], [1, 6], [0, 3]], [[0, 0], [1, 5], [0, 2]]]);
     box(X0, g0, X1 - X0, g1 - g0, (x, y, i, j) => {
       if (j < 9) return (j === 2 || j === 6) && (i + j * 5) % 34 < 25 ? A(x, y, 0) : j === 3 && (i + 10) % 34 < 25 ? B(x, y, 3) : (x + y) % 2 ? A(x, y, 1) : B(x, y, 0);
       if (j < 14) return (x + y) % 2 && j > 11 ? B(x, y, 0) : A(x, y, 1);
-      if (j < 27) { const c = i % 14; return c === 13 || j === 14 ? B(x, y, 2) : (j - 14) % 4 === 0 ? B(x, y, 3) : c % 3 === 2 ? B(x, y, 1) : put(x, y, good(i / 3 | 0, (j - 14) / 4 | 0, 2)); }
-      const c = i % 38, q = (j - 27) % 6; if (c > 34) return B(x, y, 1); return q === 0 ? A(x, y, 1) : q === 5 ? B(x, y, 2) : c % 4 === 3 ? B(x, y, 1) : q === 1 && hash(i >> 2, j, 8) > .5 ? B(x, y, 1) : put(x, y, good(i >> 2, (j - 27) / 6 | 0, 5)); });
+      B(x, y, j < 46 ? 0 : 2); });
+    shop.cooler(X0, 133, X1 - X0, 3);
+    for (let k = 0, x = X0; x < X1; k++, x += 38) for (let n = 0; n < 3; n++) shop.shelf(x, 146 + n * 6, Math.min(35, X1 - x), 6, 11 + k, [['bag', 'box', 'cup'], ['box', 'cup', 'can', 'rice'], ['bag', 'box', 'bottle']][n]);
+    /* the ends of the aisles, shaded round, and signs hung over them */
+    for (let x = X0 + 35; x < X1; x += 38) box(x, 146, 3, 18, (X, Y, i) => i === 0 ? A(X, Y, 1) : B(X, Y, i === 1 ? 0 : 1));
+    for (const x of [60, 95, 161, 247]) { box(x + 1, 127, 1, 1, (X, Y) => B(X, Y, 1)); box(x + 9, 127, 1, 1, (X, Y) => B(X, Y, 1)); box(x, 128, 11, 4, (X, Y, i, j) => A(X, Y, j === 3 ? 3 : j === 1 && i > 1 && i < 9 && i % 3 ? 0 : 2)); }
     /* counter at the far right: menu boards and the hot case */
-    box(256, 126, 42, 20, (x, y, i, j) => j < 7 ? (i % 13 > 11 ? B(x, y, 1) : j < 1 || j > 5 ? A(x, y, 4) : A(x, y, hash(i >> 2, j >> 1, 9) > .5 ? 0 : 6)) : j < 17 ? (i > 6 && i < 25 ? (j === 12 ? B(x, y, 1) : B(x, y, 3)) : A(x, y, 1)) : A(x, y, 2));
+    box(256, 126, 42, 20, (x, y, i, j) => { const c = i % 14, k = i / 14 | 0;
+      if (j < 7) return c > 12 ? B(x, y, 1) : j < 1 || j > 5 ? A(x, y, 4) : c < 5 ? Math.hypot(c - 2, j - 3) < 1.8 ? A(x, y, c > 2 ? 5 : 4) : A(x, y, 0) : j % 2 && hash(i >> 1, j, 9) > .3 ? A(x, y, k === 1 ? 5 : 7) : A(x, y, 6);
+      if (j > 16) return j === 17 ? A(x, y, 0) : A(x, y, 2);
+      if (i < 5) return j === 7 ? B(x, y, 1) : i === 4 ? B(x, y, 1) : j % 3 === 1 ? B(x, y, 2) : A(x, y, [5, 0, 6, 2][(i + j) % 4]); /* packs behind the till */
+      if (i > 5 && i < 25) { if (i === 6 || i === 24 || j === 8) return B(x, y, 2); if (j < 8) return A(x, y, 1); if (j === 9) return A(x, y, 0); if (j === 12 || j === 16) return B(x, y, 1); const q = (i - 7) % 4; return q === 3 ? B(x, y, 3) : j === 10 || j === 13 ? q === 1 ? A(x, y, 6) : B(x, y, 3) : A(x, y, q === 0 ? 6 : q === 1 ? 4 : (i + j) % 2 ? 5 : 4); } /* hot case */
+      if (i > 27 && i < 35 && j > 9) return j < 14 ? i === 28 || j === 10 ? B(x, y, 7) : B(x, y, i + j < 42 ? 3 : 5) : B(x, y, j === 14 ? 2 : i % 2 ? 1 : 0); /* till */
+      if (i > 36 && j > 8) return i === 41 ? B(x, y, 2) : j === 9 ? B(x, y, 1) : j < 12 ? A(x, y, 7) : j === 14 && i === 39 ? A(x, y, 0) : j > 12 && i > 37 && i < 41 ? B(x, y, 7) : B(x, y, 1); /* coffee machine */
+      A(x, y, 1); });
 
     /* posters, each a photo block over lines of print */
     const poster = (x, y, w, h, a, b, c = 0) => box(x, y, w, h, (X, Y, i, j) => A(X, Y, i === 0 || j === 0 || i === w - 1 || j === h - 1 ? 0 : j < 3 ? b : j > h * .62 ? (j % 2 && i > 1 && i < w - 2 && hash(i >> 1, j, x) > .2 ? 7 : 0) : Math.hypot((i - w / 2) / w, (j - h * .42) / h) < .2 ? c : a));
     /* right-hand windows are frosted below */
     for (const [x, w] of [[244, 26], [272, 26]]) box(x, 146, w, 20, (X, Y, i, j) => j < 1 ? A(X, Y, 0) : (X + Y) % 2 ? A(X, Y, 1) : B(X, Y, 0));
     /* left windows: magazine racks to the street, posters, the orange notice */
-    for (const [x, w, s] of [[52, 28, 30], [83, 28, 40]]) box(x, 149, w, 17, (X, Y, i, j) => j === 0 || j === 8 ? A(X, Y, 0) : i % 6 === 5 ? B(X, Y, 2) : put(X, Y, good(i / 6 | 0, j / 8 | 0, s + ((j % 8) < 4 && i % 6 < 4 ? 1 : 0))));
+    shop.magazines(51, 149, 29, 17, 30); shop.magazines(82, 149, 29, 17, 47);
     const DUB = ['##...#...##', '##..###..##', '.##.###.##.', '.####.####.', '..##...##..', '..##...##..'];
     box(115, 121, 26, 10, (x, y, i, j) => A(x, y, i < 9 ? (Math.hypot(i - 4, j - 5) < 3 ? 5 : 6) : 4)); sprite(DUB, 126, 123, (x, y) => A(x, y, 7));
     poster(56, 129, 14, 13, 2, 2, 0); poster(87, 131, 20, 12, 0, 2, 5); poster(116, 146, 23, 18, 2, 5, 6); poster(157, 147, 14, 17, 0, 2, 4);
@@ -245,7 +319,10 @@
     box(176, 121, 65, yw - 121, (x, y, i, j) => {
       if (j < 2 || i === 0 || i === 14 || i === 15 || i === 32 || i === 49 || i === 50 || i === 64) return p.dot(x, y, 'stone', j < 2 || i === 32 ? .35 : .7, 0);
       if (j > 48) return B(x, y, (x + y) % 2 ? 0 : 1); if (i < 15 || i > 50) return j > 44 ? p.dot(x, y, 'stone', .4, 0) : 0; /* fixed panes show the shop behind */
-      if (j > 15 && j < 45) { const q = (j - 15) % 7; return q === 0 ? A(x, y, 1) : q === 6 ? B(x, y, 2) : i % 4 === 3 ? B(x, y, 1) : put(x, y, good(i >> 2, (j - 15) / 7 | 0, 14)); } A(x, y, 1); });
+      if (j < 5) return A(x, y, j === 3 && i % 9 < 7 ? 0 : 1); if (j < 13) return (x + y) % 2 && j > 10 ? B(x, y, 0) : A(x, y, 1);
+      /* floor tiles run back to the shelves, bright under the lights */
+      if (j > 40) return j === 41 ? B(x, y, 1) : B(x, y, j === 44 || Math.abs((i - 32) / (j - 32)) % .6 < .07 ? 1 : (x + y) % 2 ? 3 : 0); A(x, y, 1); });
+    for (const x of [192, 209]) { shop.cooler(x, 134, 16, x); for (let n = 0; n < 2; n++) shop.shelf(x, 147 + n * 7, 16, 7, x + n, n ? ['bag', 'box'] : ['rice', 'cup', 'box']); }
     poster(178, 144, 11, 9, 2, 2); poster(178, 155, 11, 10, 6, 5, 4); poster(228, 144, 11, 9, 5, 5, 0); poster(228, 155, 11, 10, 6, 2, 5); box(194, 150, 11, 3, (x, y) => A(x, y, 2)); box(211, 150, 11, 3, (x, y) => A(x, y, 2)); p.rect(206, 143, 1, 14, 'ink', 0); p.rect(210, 143, 1, 14, 'ink', 0);
     /* kerb along the shop, and the dark rail in front of the right window */
     p.rect(0, yw - 2, R + 2, 3, 'stone', (u, v, i, j) => .7 - j * .2 - (i % 28 === 27 ? .2 : 0), .4);

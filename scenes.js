@@ -180,7 +180,7 @@
   }
 
   function yokocho() {
-    const p = new Pic(37), yw = 166; p.tone('small red', 144, 'red', true); p.tone('soba banner', 160, 'far'); p.signs.push({ lo: 152, name: 'steam', rate: 5, sign: ['#fff4cc', '#fff0bc', '#ffe2a0', '#f8c878', '#f0b060', '#f8c878', '#ffe2a0', '#fff0bc'] });
+    const p = new Pic(37), yw = 166; p.tone('small red', 144, 'red', true); p.tone('shop banners', 160, 'far'); /* four blues for the soba house, four greens for the oden bar */ p.signs[1].dye = ['#17381a', '#28602a', '#357f34', '#4c9c48']; p.tones['soba banner'] = [160, 8]; p.tones['oden banner'] = [164, 4]; p.signs.push({ lo: 152, name: 'steam', rate: 5, sign: ['#fff4cc', '#fff0bc', '#ffe2a0', '#f8c878', '#f0b060', '#f8c878', '#ffe2a0', '#fff0bc'] });
     p.sky(130); p.disc(300, 30, 12, (x, y) => p.set(x, y, 141)); p.cloud(292, 36, 44, 3, .5); p.cloud(100, 20, 70, 4, .42); p.cloud(200, 50, 60, 3, .6);
     p.ridge(x => 72 + fbm(x / 50, 3, 2) * 26, 'far', .15, .9, 4, 130); p.forest(x => 92 + noise(x / 40, 2, 4) * 10, 'mid', .1, .7, 15, 4);
     p.pagoda(203, 98, 1.5); p.rect(176, 122, 74, 45, 'mid', (u, v) => .35 - v * .3, 1); p.rect(180, 140, 66, 26, 'wood', (u, v, i, j) => (i % 6 === 0 || j === 0 ? .5 : .22) - v * .1, .6); p.rect(178, 137, 70, 3, 'stone', .45, .5); p.rect(188, 126, 9, 7, 'glow', .6, 1); p.rect(212, 124, 7, 9, 'glow', .5, 1); p.blob(236, 134, 13, 9, 'leaf', .03, .6); p.blob(186, 136, 9, 5, 'leaf', .03, .6); p.blob(184, 100, 16, 9, 'bloom', .05, .85); p.blob(222, 101, 16, 8, 'leaf', .05, .7);
@@ -204,7 +204,7 @@
     ramenBar(p, 253, 356); p.rect(356, 124, 3, 42, 'wood', .4); cloth(251, 109, 140, 15, 'red', .55, 7);
     ['ra', '-', 'me', 'n'].forEach((k, i) => { const x = 276 + i * 20; if (k === '-') p.rect(x, 115, 8, 1, 'glow', 1); else glyph(p, k, x, 112, (a, b) => p.dot(a, b, 'glow', 1, 0)); });
     sobaRoom(p, 101, 173, 124); cloth(101, 120, 72, 12, 'soba banner', .4, 5); glyph(p, 'so', 118, 122, (a, b) => p.dot(a, b, 'glow', 1, 0)); glyph(p, 'ba', 146, 122, (a, b) => p.dot(a, b, 'glow', 1, 0));
-    odenBar(p, 0, 77, 124); cloth(-8, 116, 85, 12, 'soba banner', .28, 5); ['o', 'de', 'nn'].forEach((k, i) => glyph(p, k, 13 + i * 27, 118, (a, b) => p.dot(a, b, 'glow', 1, 0)));
+    odenBar(p, 0, 77, 124); cloth(-8, 116, 85, 12, 'oden banner', .62, 5); ['o', 'de', 'nn'].forEach((k, i) => glyph(p, k, 13 + i * 27, 118, (a, b) => p.dot(a, b, 'glow', 1, 0)));
     /* upright signs, lit */
     const sign = (x, y, ks, red) => { const h = ks.length * 9 + 4; p.rect(x - 2, y - 2, 13, h + 3, 'ink', 0); p.rect(x - 1, y - 1, 11, h + 1, 'glow', (u, v) => .95 - v * .12, .5); ks.forEach((k, i) => glyph(p, k, x + 1, y + 1 + i * 9, (a, b) => p.dot(a, b, red, .35, 0))); };
     sign(237, 82, ['ra', '|', 'me', 'n'], 'red'); sign(84, 98, ['sake'], 'small red');
